@@ -1,0 +1,363 @@
+import * as C from './core.mjs?v=11';
+import {art} from './art.mjs?v=11';
+const el=id=>document.getElementById(id), canvas=el('field'),view=art(canvas),ov=el('overlay'),map=el('map').getContext('2d');
+const bind=(id,fn)=>el(id).addEventListener('click',fn);
+const CAT=['近接','物理遠距離','魔法遠距離'], ST=['筋力','敏捷','知力','体力'];
+const marks={human:'灯',orc:'牙',elf:'角'};
+const SAVE='mossbell-hall-v1', CONT='mossbell-run-checkpoint-v1';
+const keys=new Set(), edge=new Set(), salvagePicks=new Set();
+let salvageMode=false,salvageConfirm=false,salvageReceipt='',previewRace='human',arsenalKind=0;
+const clearSalvage=()=>{salvageMode=salvageConfirm=false;salvagePicks.clear();salvageReceipt='';};
+let hudCache={},g=null,screen='home',tab='kit',race=null,seed=0,cards=[],merchant=null,held=false,mouse=null,directional=false,stick={x:0,y:0},touchFire=false,usedTouch=matchMedia('(pointer: coarse)').matches,last=performance.now(),mapEvery=0,time=0,acc=0,storeNotice='',savedWin=false,bagPick='';
+function makeSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]||1;}
+function timefmt(t){const n=Math.max(0,Math.ceil(t));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
+function hall(){
+ try {const x=JSON.parse(localStorage.getItem(SAVE)||'[]');return Array.isArray(x)?x.filter(a=>a&&C.RACES[a.race]&&C.WEAPONS[a.item?.k]&&Array.isArray(a.stats)&&Array.isArray(a.slots)).slice(0,30):[];} catch{return [];}
+}
+function savedCheckpoint(){
+ try{const o=JSON.parse(localStorage.getItem(CONT)||'null');
+ if([1,2,3].includes(o?.version)&&[1,2].includes(o.data?.phase)&&C.RACES[o.data.race]&&C.JOBS[o.data.p?.job]&&Array.isArray(o.data.p.bag)&&C.WEAPONS[C.weapon(o.data.p)?.k]){
+  const d=o.data;if(o.version===3)return d;
+  const scale=q=>o.version===1?{...q,x:q.x*C.WORLD.w/2400,y:q.y*C.WORLD.h/1760}:q;
+  const t=(C.BELL_TIMES??[300,600,900])[d.phase-1];
+  const oldFightTime=Math.max(0,(d.sim||0)-(d.t||0));
+  return {...d,t,sim:t+oldFightTime,p:{...scale(d.p),raceCd:0,relics:d.p.relics??['wisp']},boxes:d.boxes.map(scale),merchants:d.merchants.map(scale),drops:d.drops.map(scale),eliteAt:t+60,packAt:t+25};
+ }
+ }catch{} return null;
+}
+function keepCheckpoint(){if(!g?.saved||g.pace!==1)return;
+ try{localStorage.setItem(CONT,JSON.stringify({version:3,data:g.saved}));}catch{}
+}
+function discardCheckpoint(){if(!g)return;try{if(savedCheckpoint()?.seed===g.seed)localStorage.removeItem(CONT);}catch{}}
+function remember(){if(savedWin||g.pace!==1||g.state!=='won')return;savedWin=true;discardCheckpoint();try{localStorage.setItem(SAVE,JSON.stringify([C.record(g),...hall()].slice(0,30)));}catch{storeNotice='このブラウザでは殿堂を保存できませんでした。';}}
+const safe=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+function button(txt,act,value='',style=''){return '<button class="btn '+style+'" data-act="'+act+'" data-v="'+safe(value)+'">'+txt+'</button>';}
+function tag(s){return '<span class="tag">'+s+'</span>';}
+function card(title,header,mark,desc,foot,act,v){return '<button class="card" data-act="'+act+'" data-v="'+safe(v)+'"><span class="mark">'+mark+'</span><span class="eyebrow">'+header+'</span><strong>'+title+'</strong><small>'+desc+'</small>'+(foot?'<div class="statsline">'+foot+'</div>':'')+'</button>';}
+function gearIcon(k){
+ k=C.weaponModel?.(k)??k;const p={flail:'M6 31l7-11m0 0 3-6 5-2 1-4m0 0 4-3 5 2 1 5-4 4-5-2-1-6z',scatter:'M5 23l6-3L25 9l5 1-1 4-8 6-4 8-7 3z M19 11l-6-6 M24 8l-1-6 M29 7l5-5',sentinel:'M16 31l2-15m0 0-6-5 1-6 6-3 7 3 1 6-9 5z M19 5l4 5-5 3-2-4z',spear:'M5 31 26 10m-6 1 12-7-6 13-6-6',chakram:'M28 18a10 10 0 1 1-20 0 10 10 0 1 1 20 0z M23 18a5 5 0 1 0-10 0 5 5 0 1 0 10 0z',club:'M8 27 20 10l8-4 3 4-5 8L12 30z',gloves:'M6 21v-9l4-4 3 4 3-5 3 4 4-1 5 7-4 9H12z',twins:'M7 27 23 8l4-2-1 6L10 30z M24 27 9 9 5 7l1 6 15 17z',sword:'M8 29l3-5-3-4 3-2 4 3L26 5l5-2-1 6-12 14 3 4-2 3-5-4-3 5z',bow:'M7 6q21 6 20 22M7 6l20 22M10 21 28 6m-8 2 8-2-2 8',cross:'M5 16q13-10 26 0l-9 4H14z M16 10v18h5V10m-4 3 4-5 4 5',sling:'M14 31V18L5 8l3-3 9 9 10-9 3 3-10 11v12z M7 8l20 0',staff:'M11 31 20 13m-3-7 5-4 6 4v7l-6 3-5-4z',wand:'M9 29 24 10m4-9v7m-4-3h8m-12 9 4-4',tome:'M5 8q6-3 13 0 6-3 13 0v18q-6-2-13 1-7-3-13 0z M18 8v19m-9-13 5 1m8 0 5-1'};
+ return '<svg class="gear-icon" aria-hidden="true" viewBox="0 0 36 36"><path d="'+(p[k]||p.sword)+'" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+const armorShapes={
+ head:'M5 23v-5a13 13 0 0 1 26 0v5H22l-4-6-4 6z M18 5v12',
+ body:'M12 7 6 9 3 18l6 3 3-5v14h12V16l3 5 6-3-3-9-6-2-6 5z M18 12v14',
+ hands:'M10 30 7 17l4-4 4 4V8l4-2 3 4 3-1 4 4-3 15z',
+ legs:'M10 6h16l3 24h-9l-2-13-2 13H7z M10 11h16',
+ feet:'M11 6h13v13l6 4 2 6H7l1-5l3-6z M9 25h21',
+ ring:'M12 11l6-7 6 7-6 5z M12 12a10 10 0 1 0 12 0'
+};
+function slotIcon(k){
+ if(!armorShapes[k])return gearIcon(k);
+ return '<svg class="gear-icon" aria-hidden="true" viewBox="0 0 36 36"><path d="'+armorShapes[k]+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+const pct=n=>Math.round(n*100);
+const elementInfo=k=>C.ELEMENTS?.[k]??{name:'無属性',color:'#f0e8df',icon:'◇'};
+function elementTag(k){
+ const e=elementInfo(k);return '<span class="element-tag" style="--element:'+safe(e.color)+'">'+safe(e.icon)+' '+safe(e.name)+'</span>';
+}
+const weaponElement=it=>C.weaponElement?.(it)??'neutral';
+const ancestry=k=>C.ANCESTRIES?.[k]??{mark:marks[k]||'◇',active:'固有技',passive:'',description:'',cooldown:30};
+function resistText(res){
+ return Object.entries(res||{}).filter(([,v])=>Math.abs(v)>=.005).map(([k,v])=>elementTag(k)+' '+(v>0?'+':'')+pct(v)+'%').join('　');
+}
+function itemGiftText(it){
+ const gift=C.weaponGift?.(it);return gift?'<br><b class="gift-name">'+safe(gift.name)+'</b>：'+safe(gift.description):'';
+}
+const canBreak=C.canSalvage;
+function breakValue(p,id){
+ if(!canBreak(p,id))return 0;const i=Number(id.slice(2));
+ return id[0]==='w'?C.recycleValue(p.bag[i]):C.gearValue(p.armory[i]);
+}
+function modsText(it){
+ const a=C.armorMods(it);return [...a.stats.flatMap((v,i)=>v?[C.STAT[i]+' +'+v]:[]),...(a.def?['防御 +'+a.def]:[]),...(a.xp?['経験値 +'+pct(a.xp)+'%']:[]),...(a.haste?['攻撃速度 +'+pct(a.haste)+'%']:[])].join(' ・ ')+(a.res&&Object.values(a.res).some(v=>v)?'<br>耐性：'+resistText(a.res):'');
+}
+function kitScreen(p){
+ const [type,ref]=(bagPick||'w:'+p.equip).split(':'),index=+ref;
+ const bonus=C.armorBonuses(p),current=C.weapon(p),item=type==='a'?p.armory[index]:type==='e'?p.gear[ref]:p.bag[index];
+ const armor=item&&C.ARMOR[item.k],weapon=item&&C.WEAPONS[item.k],selection=item?type+':'+ref:'w:'+p.equip;
+ const list=[
+  ...p.bag.map((it,i)=>[it,'w:'+i,C.WEAPONS[it.k][0],it.k,i===p.equip?'装備中':'段 '+it.t,['common','uncommon','rare','epic'][it.rarity||0]]),
+  ...p.armory.map((it,i)=>[it,'a:'+i,C.ARMOR[it.k][0],C.ARMOR[it.k][1],'段 '+it.t,['common','uncommon','rare'][it.t-1]])
+ ];
+ const tiles=list.map(([it,id,display,icon,label,rarity])=>{
+  const selected=salvageMode?salvagePicks.has(id):id===selection;
+  return '<button class="bag-tile" data-act="'+(salvageMode?'pickbreak':'inspect')+'" data-v="'+id+'" data-item="'+id+'" data-tier="'+rarity+'" aria-pressed="'+selected+'" '+(salvageMode&&!canBreak(p,id)?'disabled':'')+' title="'+display+'">'+slotIcon(icon)+(it.favorite?'<span class="tile-favorite" role="img" aria-label="お気に入り">★</span>':'')+'<b>'+display+'</b><small>'+label+'</small>'+((id[0]==='w'&&weaponElement(it)!=='neutral')?'<i class="tile-element" style="color:'+safe(elementInfo(weaponElement(it)).color)+'">'+safe(elementInfo(weaponElement(it)).icon)+'</i>':'')+'</button>';
+ }).join('');
+ const chosen=[...salvagePicks].filter(id=>canBreak(p,id)),amount=chosen.reduce((n,id)=>n+breakValue(p,id),0);
+ const bulk=salvageMode?'<div class="bulk-line"><small>選択 '+chosen.length+'件 ・ 銀貨 +'+amount+'</small></div><div class="actions bulk-actions">'+(salvageConfirm?button('確定して分解','breaknow','','mini danger'):('<button class="btn mini danger" data-act="breakreview" '+(!chosen.length?'disabled':'')+'>まとめて分解</button>'))+button('選択をやめる','breakcancel','','mini quiet')+'</div>':'<div class="bulk-line">'+button('複数選択','breakmode','','mini quiet')+'<small>'+(salvageReceipt||(!usedTouch?'右クリックで個別に分解':''))+'</small></div>';
+ const favorite=item?'<button class="btn mini quiet favorite-toggle" aria-pressed="'+!!item.favorite+'" data-act="favorite" data-v="'+selection+'">'+(item.favorite?'★ お気に入り解除':'☆ お気に入り')+'</button>':'';
+ const inspect=armor?'<h3>'+armor[0]+' '+tag(C.ARMOR_SLOTS[armor[1]]+' ・ 段 '+item.t)+'</h3><p class="journal">'+modsText(item)+'</p><div class="actions">'+(type==='e'?button('外す','unequiparmor',ref,'mini quiet'):button('装備','equiparmor',index,'mini primary')+(!item.favorite?button('分解 +'+C.gearValue(item),'salvagearmor',index,'mini danger'):''))+favorite+'</div>':
+  weapon?'<h3>'+weapon[0]+' '+tag(C.RARITY[item.rarity||0])+'</h3><p class="journal">'+CAT[weapon[1]]+' ・ '+elementTag(weaponElement(item))+' ・ 威力 '+Math.round(C.dmg(p,item))+' ・ 間隔 '+C.attackInterval(p,item).toFixed(2)+'秒 ・ 間合い '+Math.round(C.itemReach(p,item))+'</p><p class="journal">'+weapon[8]+(item.affix?'<br>'+C.AFFIX[item.affix][0]+'：'+C.AFFIX[item.affix][1]:'')+itemGiftText(item)+'</p><div class="actions">'+(index===p.equip?tag('装備中'):button('装備','equip',index,'mini primary')+(!item.favorite?button('分解 +'+C.recycleValue(item),'salvage',index,'mini danger'):''))+favorite+'</div>':'<p class="journal">手荷物から装備を選ぶ。</p>';
+ const eq='<button class="equip-cell" data-act="inspect" data-v="w:'+p.equip+'" aria-pressed="'+(selection==='w:'+p.equip)+'">'+slotIcon(current.k)+'<span><small>武器</small><b>'+C.WEAPONS[current.k][0]+'</b></span></button>'+
+  Object.entries(C.ARMOR_SLOTS).map(([k,label])=>{const it=p.gear[k];return '<button class="equip-cell" data-act="inspect" data-v="e:'+k+'" aria-pressed="'+(selection==='e:'+k)+'" '+(!it?'disabled':'')+'>'+slotIcon(k)+'<span><small>'+label+'</small><b>'+(it?C.ARMOR[it.k][0]:'空き')+'</b></span></button>';}).join('');
+ const stats=p.stats.map((n,i)=>'<div class="kit-stat"><span><b>'+C.STAT[i]+'</b><small>'+ST[i]+'</small></span><strong>'+C.effective(p,i)+(bonus.stats[i]?'<small title="装備による加算"> (+'+bonus.stats[i]+')</small>':'')+'</strong><div>'+[1,3].map(q=>'<button class="btn mini" aria-label="'+ST[i]+'を'+q+'上げる" data-act="stat" data-v="'+i+':'+q+'" '+(p.points<q?'disabled':'')+'>＋'+q+'</button>').join('')+'</div></div>').join('');
+ return '<div class="kit-layout"><section class="kit-bag" aria-label="手荷物"><h3>手荷物 <small>武器 '+p.bag.length+'/24 ・ 防具 '+p.armory.length+'/24</small></h3>'+bulk+'<div class="bag-grid kit-grid" data-scroll="bag">'+tiles+'</div><div class="gear-detail" aria-label="選択中の装備">'+(salvageMode?(salvageConfirm?'<p class="journal">選んだ '+chosen.length+' 件を分解する。装備中・お気に入りの品は対象外。</p>':'<p class="journal">分解する品を選択。お気に入りは保護されます。</p>'):inspect)+'</div></section><section class="kit-profile" data-scroll="profile" aria-label="装備と能力"><h3>装備</h3><div class="equip-grid">'+eq+'</div><h3>能力 <small>未使用 '+p.points+'点</small></h3><div class="kit-stats">'+stats+'</div><p class="kit-summary">HP '+Math.ceil(p.hp)+' / '+C.maxHP(p)+' ・ 防御 '+C.def(p).toFixed(1)+' ・ 経験値 +'+pct(bonus.xp)+'% ・ 攻撃速度 +'+pct(bonus.haste)+'%<br>次のレベルまで '+Math.ceil(C.xpNeed(p.lv)-p.xp)+' XP</p><p class="kit-summary kit-resist">耐性：'+(resistText(C.playerResists?.(p))||'なし')+'</p></section></div>';
+}
+function originPanel(){
+ const r=C.RACES[previewRace],a=ancestry(previewRace);
+ const slots=Object.entries(C.RACES).map(([k,d])=>'<button class="origin-tile" data-act="previewrace" data-v="'+k+'" aria-pressed="'+(k===previewRace)+'"><i style="--lineage:'+safe(d[3])+'">'+safe(ancestry(k).mark)+'</i><span><b>'+safe(d[0])+'</b><small>'+safe(d[1])+'</small></span></button>').join('');
+ const stats=r[2].map((n,i)=>'<div><dt>'+C.STAT[i]+'</dt><dd>'+n+'</dd></div>').join('');
+ return panel('01 / ORIGIN','どこから来た？','','<div class="origin-layout"><div class="origin-list" data-scroll="origins" aria-label="種族一覧">'+slots+'</div><article class="origin-detail"><h3 style="--lineage:'+safe(r[3])+'">'+safe(r[0])+' <small>'+safe(r[1])+'</small></h3><dl class="origin-stats">'+stats+'</dl><p>'+safe(a.passive)+'</p><p><b>固有技　'+safe(a.active)+'</b> <small>'+a.cooldown+'秒で再使用</small><br>'+safe(a.description)+'</p></article></div>',button('この種族で進む','race',previewRace,'primary')+button('戻る','home','','quiet'),'origin-panel');
+}
+function arsenalPanel(){
+ const tabs=CAT.map((v,i)=>'<button class="tab" role="tab" aria-selected="'+(i===arsenalKind)+'" data-act="armtab" data-v="'+i+'">'+v+'</button>').join('');
+ const listing=Object.entries(C.WEAPONS).filter(([,w])=>w[1]===arsenalKind).map(([k,w])=>'<div class="listrow arm-row">'+slotIcon(k)+'<div class="info"><b>'+safe(w[0])+'　'+elementTag(weaponElement(k))+'</b><small>'+safe(w[8])+'</small></div><span class="tag">適性 '+C.STAT[w[2]]+'</span></div>').join('');
+ return panel('FIELD NOTES / ARMS','武器の手引き','同じ系統でも、間合いと攻撃の当たり方が違う。','<div class="tabrow" role="tablist">'+tabs+'</div><div class="rows arm-list" data-scroll="arm-list">'+listing+'</div>',button('遊び方に戻る','help','','quiet'),'arm-panel');
+}
+function statline(vals){return vals.map((s,i)=>C.STAT[i]+' '+s).join('　');}
+function panel(code,title,sub,content,actions='',extra=''){return '<div class="panel '+extra+'"><div class="eyebrow">'+code+'</div><h2>'+title+'</h2>'+(sub?'<p class="sub">'+sub+'</p>':'')+content+(actions?'<div class="actions">'+actions+'</div>':'')+'</div>';}
+function change(s){if(s!==screen){ov.scrollTop=0;clearSalvage();}screen=s;resetInput();drawMenu(true);syncLayout();}
+function show(s){const old=ov.scrollTop,scrolls=new Map([...ov.querySelectorAll('[data-scroll]')].map(e=>[e.dataset.scroll,e.scrollTop]));ov.innerHTML=s;ov.scrollTop=old;for(const e of ov.querySelectorAll('[data-scroll]'))e.scrollTop=scrolls.get(e.dataset.scroll)||0;}
+function setHUD(v){el('hud').hidden=!v;el('touch').hidden=!v||screen!=='play';}
+function drawMenu(focus=false){
+ setHUD(!!g&&['play','menu','trade','choose'].includes(screen));
+ if(screen==='play'){show('');return;}
+ if(screen==='home'){
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘が鳴るまで、森は眠らない。<br>武器を手に取り、次の一振りで道を選べ。</p><div class="actions">'+(savedCheckpoint()?button('鐘の続きから','load','','primary'):'')+button('旅を始める','start','',savedCheckpoint()?'quiet':'primary')+button('殿堂','hall')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">三つの鐘 · ソロ15分 · PC / スマホ横持ち · 試遊版 11</div></div>');
+ }else if(screen==='race'){
+  show(originPanel());
+ }else if(screen==='starter'){
+  show(panel('02 / FIRST ARM','旅の一振り',C.RACES[race][0]+'として森へ向かう。最初に持ち込める武器は、この中からひとつ。','<div class="cards">'+cards.map((k,i)=>{const w=C.WEAPONS[k];return card(w[0],CAT[i],slotIcon(k),w[8],'適性 '+C.STAT[w[2]]+'　基礎威力 '+w[3],'weapon',k);}).join('')+'</div>',button('種族を選び直す','start','','quiet')));
+ }else if(screen==='help'){
+  show(panel('FIELD NOTES','森の歩き方','鐘は5分・10分・15分。ボス戦中は時計が止まる。最初の2体を倒すとチェックポイント。', '<div class="rows journal"><div class="listrow"><div><b>移動と攻撃</b><br>WASDで移動、マウスで照準、左クリックで攻撃。Spaceで回避、Fで調べる。Rで種族の固有技。<br>スマホは横持ち。左下をドラッグして移動、右下の攻撃をタップ（長押しで連打）。画面内でいちばん近い敵に自動で狙いを合わせる。敵の頭上の印が照準。近接は間合いまで近づいてから。右上のⅡで手帳を開く。<br>近接を当てると一瞬、受けるダメージが減る。</div></div><div class="listrow"><div><b>育て方</b><br>撃破で経験値を直接獲得。レベルごとに能力点＋3。手帳の「装備・能力」でまとめ振り。防具は宝箱や行商人から入手できる。Q/Eは覚えた技。種族の固有技は別枠。スマホは「固有」をタップ。</div></div><div class="listrow"><div><b>宝箱と商人</b><br>いらない装備は手荷物から分解。残したい装備は詳細の「☆ お気に入り」で保護できる。銀貨で武器や薬を買うか、装備中の武器を鍛造できる。エリートは毎分出現。倒すとレア宝箱、ときどき遺物も入っている。小地図の下で次のボスの弱点を確認できる。第一の鐘のあとに転職。</div></div><div class="listrow"><div><b>再挑戦</b><br>中ボスを倒した直後にチェックポイント。敗北したらそこから再開、または最初からやり直せる。第三の鐘を越えた冒険者は殿堂へ。</div></div></div>',button('武器の手引き','arsenal','','primary')+button('戻る','home','','quiet')));
+ }else if(screen==='arsenal'){
+  show(arsenalPanel());
+ }else if(screen==='hall'){
+  const h=hall();show(panel('HALL OF ECHOES','冒険者の殿堂','第三の鐘を越えた旅人の姿を、使った武器や能力とともに残す。',h.length?'<div class="scroller">'+h.map(v=>'<div class="listrow hall-entry"><div><b>'+safe(C.RACES[v.race][0]+' / '+(C.JOBS[v.job]?.[0]??'旅人'))+'</b><small>LV '+safe(v.lv)+' ・ '+safe(v.kills)+'体撃破 ・ '+safe(C.WEAPONS[v.item.k][0])+' '+safe(v.item.t)+'</small><small>'+safe(statline(v.stats))+'</small><small>'+v.slots.map(s=>safe(C.SKILLS[s]?.[0]||'―')).join(' / ')+'</small></div><small>'+timefmt(Number(v.seconds)||0)+'</small></div>').join('')+'</div>':'<p class="journal">まだ記録はない。最初の鐘を聞きにいこう。</p>',button('戻る','home','','quiet')));
+ }else if(screen==='menu'){
+  const p=g.p,active=['kit','skills','relics'],labels=['装備・能力','スキル','遺物'];
+  let b='<div class="tabrow" role="tablist">'+active.map((k,i)=>'<button class="tab" role="tab" aria-selected="'+(tab===k)+'" data-act="tab" data-v="'+k+'">'+labels[i]+'</button>').join('')+'</div><div class="journal-tab-content" role="tabpanel" data-scroll="journal-'+tab+'">';
+  if(tab==='kit')b+=kitScreen(p);
+  if(tab==='relics'){b+='<div class="rows">'+(p.relics.map(k=>'<div class="listrow"><span class="relic-badge">'+C.RELICS[k][2]+'</span><div class="info"><b>'+C.RELICS[k][0]+'</b><small>'+C.RELICS[k][1]+'</small></div></div>').join('')||'<p class="journal">遺物はエリートのレア宝箱に入っていることがある。</p>')+'</div>';}
+  if(tab==='skills'){const an=ancestry(p.race);b+='<p class="perk-chip">種族：'+an.passive+'<br>固有技：'+an.active+'（'+an.cooldown+'秒） ・ '+an.description+'</p>'+(p.job?'<p class="perk-chip">職の固有効果：'+C.PERKS[p.job]+'</p>':'')+'<div class="rows">'+p.slots.map((k,i)=>'<div class="listrow"><div class="info"><b>'+['Q  アクティブ','E  アクティブ','パッシブ'][i]+'</b><small>'+(k?C.SKILLS[k][3]:'まだ装備していない')+'</small></div><select data-slot="'+i+'" aria-label="'+['Q','E','パッシブ'][i]+'のスキル"><option value="">―</option>'+p.known.filter(s=>C.SKILLS[s][1]===+(i===2)).map(s=>'<option value="'+s+'"'+(s===k?' selected':'')+'>'+C.SKILLS[s][0]+'</option>').join('')+'</select></div>').join('')+'</div>';}
+  show(panel('PAUSED','旅人の手帳','LV '+p.lv+' ・ '+C.RACES[p.race][0]+' ・ '+(C.JOBS[p.job]?.[0]||'無職')+' ・ 銀貨 '+p.gold,b+'</div>',button('旅に戻る','resume','','primary')+button('旅を中断','quit','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet'),'kit-panel'));
+ }else if(screen==='trade'){
+  const m=merchant,p=g.p,it=C.weapon(p),cap=(it.rarity||0)>=3,
+   armor=C.armorMarket(g,m).map(w=>'<div class="listrow"><div class="info"><b>'+C.ARMOR[w.k][0]+' ・ 段 '+w.t+'</b><small>'+C.ARMOR_SLOTS[C.ARMOR[w.k][1]]+' ・ '+modsText(w)+'</small></div><button class="btn mini" data-act="buyarmor" data-v="'+w.id+'" '+(p.gold<w.c||p.armory.length>=24?'disabled':'')+'>銀貨 '+w.c+'</button></div>').join('');show(panel('TRAVELLING SHOP','灰市の行商人','手持ちの銀貨 '+p.gold+'。不要な武器は「手荷物」で分解できる。','<div class="rows">'+(C.market(g,m).map(w=>{const heal=w.k==='heal',v=C.WEAPONS[w.k],off=w.c>p.gold||(heal?p.hp>=C.maxHP(p):p.bag.length>=24);return '<div class="listrow"><div class="info"><b>'+(heal?'苔の薬湯':v[0]+' '+w.t)+'</b><small>'+(heal?'HPを42回復。':elementTag(weaponElement(w))+' ・ 適性 '+C.STAT[v[2]]+' ・ '+v[8])+'</small></div><button class="btn mini" data-act="buy" data-v="'+w.id+'" '+(off?'disabled':'')+'>銀貨 '+w.c+'</button></div>';}).join('')||'<p class="journal">品切れです。次の鐘のあとに品が補充される。</p>')+armor+'</div><div class="gear-detail"><h3>鍛造：'+C.WEAPONS[it.k][0]+'</h3><p class="journal">'+(cap?'この武器は最高のレア度です。':'レア度を一段上げる。特殊効果がなければひとつ付く。')+'</p><button class="btn mini" data-act="temper" '+(cap||p.gold<C.temperCost(it)?'disabled':'')+'>鍛造　銀貨 '+C.temperCost(it)+'</button></div>',button('戻る','resume','','primary')+button('手荷物','openbag','','quiet')));
+ }else if(screen==='choose'){
+  const menu=g.pending[0],isJob=menu?.kind==='job',isRelic=menu?.kind==='relic',cat=C.WEAPONS[C.weapon(g.p).k][1],amount=12+(menu?.rerolls||0)*8;
+  const opts='<div class="cards choice-solo">'+C.options(g).map(k=>{
+   if(isJob){const j=C.JOBS[k];return card(j[0],C.JOB_WEAPON[k]===cat?'装備中の武器と相性◎':CAT[C.JOB_WEAPON[k]],['◈','◐','✷','✚'][j[1]],C.PERKS[k],'基本技：'+C.SKILLS[j[3][0]][0],'choose',k);}
+   if(k==='vigor')return card('休息','REST','✺','体力と銀貨を受け取る。','','choose',k);
+   if(isRelic){const v=C.RELICS[k];return card(v[0],'遺物',v[2],v[1],'ラン中に常時発動','choose',k);}
+   const q=C.SKILLS[k];return card(q[0],q[1]?'PASSIVE':'ACTIVE',q[1]?'◇':'✦',q[3],q[1]?'パッシブ':'再使用 '+q[2]+'秒','choose',k);
+  }).join('')+'</div>';
+  const again=isJob?'<span class="tag">所持銀貨 '+g.p.gold+'</span><button class="btn quiet" data-act="reroll" '+(g.p.gold<amount||(menu.rerolls||0)>=2?'disabled':'')+'>候補を引き直す　銀貨 '+amount+'</button>':'';
+  show(panel(isJob?'FIRST BELL / CLASS':isRelic?'RELIC':'A NEW ART',isJob?'何者になる？':isRelic?'森の遺物を選ぶ':'新しい技を覚える',isJob?'装備中の武器に合う職が必ず候補に入る。基本技と、職固有の効果を獲得。':isRelic?'ひとつ携える。遺物は装備枠を使わず、戦い方を変える。':'候補からひとつ覚える。覚えた技は旅人の手帳で付け替えられる。',opts,again));
+ }else if(screen==='dead'){
+  show(panel('FALLEN','森に灯が消えた','倒れた地点 '+timefmt(g.t)+' ・ LV '+g.p.lv+' ・ '+g.kills+'体撃破。',g.saved?'<p class="journal">最後に倒した中ボスの直後（'+timefmt(g.saved.t)+'）から再開できます。以降の戦利品と育成は巻き戻ります。</p>':'<p class="journal">まだ最初の鐘のチェックポイントには到達していません。</p>',(g.saved?button('チェックポイントから','retry','','primary'):'')+button('最初から','restart','',g.saved?'quiet':'primary')+button('タイトル','home','','quiet')));
+ }else if(screen==='quit'){
+  show(panel('PAUSED','旅を中断する？','このランとチェックポイントは破棄されます。殿堂に残った記録は消えません。','',button('旅を続ける','menu','','primary')+button('中断してタイトル','abandon','','danger')));
+ }else if(screen==='won'){
+  const p=g.p;show(panel('THE THIRD BELL','第三の鐘を越えた','森の奥から、もう鐘は聞こえない。', '<div class="rows"><div class="listrow"><div class="info"><b>'+C.RACES[p.race][0]+' / '+C.JOBS[p.job][0]+'</b><small>LV '+p.lv+' ・ '+g.kills+'体撃破 ・ '+timefmt(g.sim)+' ・ '+C.WEAPONS[C.weapon(p).k][0]+'</small><small>'+statline(p.stats)+'</small></div></div></div><p class="journal">'+(storeNotice||'この旅人を殿堂に刻んだ。次は違う武器で森へ。')+'</p>',button('殿堂を見る','hall','','primary')+button('新しい旅','start','','quiet')));
+ }
+ if(focus&&!usedTouch)ov.querySelector('button')?.focus({preventScroll:true});
+}
+function currentShop(){if(screen!=='play'||g.arena)return;const o=C.nearest(g);if(!o)return;if(o.kind==='chest'){C.loot(g,o);sound('loot');if(g.pending.length)change('choose');}else{merchant=o.i;change('trade');}}
+function act(k,v){let p=g?.p;
+ if(k==='home'){g=null;change('home');}
+ if(k==='mute'){mute=!mute;try{localStorage.setItem('mossbell-mute',String(mute));}catch{}drawMenu();}
+ if(k==='abandon'){discardCheckpoint();g=null;change('home');}
+ if(k==='load'){const o=savedCheckpoint();if(o){const s=C.newRun(o.race,C.weapon(o.p).k,o.seed);s.saved=o;g=C.retry(s);view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;change('play');}}
+ if(k==='start'||k==='restart'){g=null;change('race');}
+ if(k==='hall'||k==='help'||k==='arsenal'||k==='menu'||k==='quit')change(k);
+ if(k==='resume')change('play');
+ if(k==='previewrace'&&C.RACES[v]){previewRace=v;drawMenu();if(!usedTouch)ov.querySelector('[data-act=previewrace][aria-pressed=true]')?.focus({preventScroll:true});}
+ if(k==='armtab'&&CAT[+v]){arsenalKind=+v;drawMenu();const a=ov.querySelector('.arm-list');if(a)a.scrollTop=0;if(!usedTouch)ov.querySelector('[data-act=armtab][aria-selected=true]')?.focus({preventScroll:true});}
+ if(k==='race'&&C.RACES[v]){race=v;seed=makeSeed();cards=C.starters(seed);change('starter');}
+ if(k==='weapon'&&cards.includes(v)){g=C.newRun(race,v,seed);bagPick='';view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;merchant=null;change('play');sound('bell');}
+ if(k==='tab'){clearSalvage();tab=v;drawMenu();ov.querySelector('[data-act="tab"][data-v="'+v+'"]')?.focus({preventScroll:true});}
+ if(k==='stat'){
+  const [i,num]=v.split(':').map(Number);
+  if((num===1||num===3)&&p.points>=num&&i>=0&&i<4){
+   for(let n=0;n<num;n++)C.spend(g,i);
+   sound('soft');drawMenu();
+   (ov.querySelector('[data-act="stat"][data-v="'+v+'"]:not(:disabled)')||ov.querySelector('[data-act="stat"][data-v="'+i+':1"]:not(:disabled)')||ov.querySelector('[data-act="resume"]'))?.focus({preventScroll:true});
+  }
+ }
+ if(k==='openbag'){tab='kit';change('menu');}
+ if(k==='breakmode'){clearSalvage();salvageMode=true;drawMenu();}
+ if(k==='breakcancel'){clearSalvage();drawMenu();}
+ if(k==='pickbreak'&&salvageMode&&canBreak(p,v)){
+  if(salvagePicks.has(v))salvagePicks.delete(v);else salvagePicks.add(v);
+  salvageConfirm=false;drawMenu();if(!usedTouch)ov.querySelector('[data-item="'+v+'"]')?.focus({preventScroll:true});
+ }
+ if(k==='breakreview'&&salvageMode&&salvagePicks.size){salvageConfirm=true;drawMenu();}
+ if(k==='breaknow'&&salvageMode&&salvageConfirm){
+  const found=[...salvagePicks].filter(id=>canBreak(p,id)),before=p.gold;
+  for(const id of found.sort((a,b)=>Number(b.slice(2))-Number(a.slice(2))))(id[0]==='w'?C.salvage:C.salvageArmor)(g,Number(id.slice(2)));
+  clearSalvage();bagPick='';salvageReceipt=found.length+'件分解 ・ 銀貨 +'+(p.gold-before);drawMenu();sound('soft');
+ }
+ if(k==='favorite'&&screen==='menu'&&tab==='kit'&&!salvageMode&&C.toggleFavorite(g,v)){
+  drawMenu();ov.querySelector('[data-act="favorite"]')?.focus({preventScroll:true});
+ }
+ if(k==='inspect'){bagPick=v;drawMenu();ov.querySelector('[data-act=inspect][data-v="'+v+'"]')?.focus({preventScroll:true});}
+ if(k==='equip'||k==='salvage'||k==='equiparmor'||k==='salvagearmor'||k==='unequiparmor'){
+  let ok=false;
+  if(k==='equip')ok=C.equip(g,+v);
+  if(k==='salvage')ok=C.salvage(g,+v);
+  if(k==='equiparmor'){const slot=C.ARMOR[p.armory[+v]?.k]?.[1];ok=C.equipArmor(g,+v);if(ok)bagPick='e:'+slot;}
+  if(k==='salvagearmor')ok=C.salvageArmor(g,+v);
+  if(k==='unequiparmor')ok=C.removeArmor(g,v);
+  if(ok){if(k!=='equiparmor')bagPick='';drawMenu();if(!usedTouch)ov.querySelector('[data-act="inspect"][aria-pressed="true"]')?.focus({preventScroll:true});sound('soft');}
+ }
+ if(k==='buyarmor'&&C.buyArmor(g,merchant,v)){drawMenu();sound('loot');}
+ if(k==='reroll'&&C.rerollJob(g))drawMenu(true);
+ if(k==='temper'&&C.temper(g,merchant)){drawMenu();sound('loot');}
+ if(k==='buy'){if(C.buy(g,merchant,v)){drawMenu();sound('loot');}}
+ if(k==='choose'&&C.choose(g,v)){if(!g.pending.length)keepCheckpoint();change(g.pending.length?'choose':'play');}
+ if(k==='retry'){const n=C.retry(g);if(n){g=n;view.cam.x=g.p.x;view.cam.y=g.p.y;change('play');}}
+}
+ov.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled){audioReady();act(b.dataset.act,b.dataset.v);}});
+ov.addEventListener('contextmenu',e=>{
+ const tile=e.target.closest('[data-item]');
+ if(!tile||screen!=='menu'||tab!=='kit'||usedTouch)return;
+ e.preventDefault();const id=tile.dataset.item;
+ if(salvageMode||!canBreak(g.p,id))return;
+ const v=breakValue(g.p,id);salvageReceipt='1件分解 ・ 銀貨 +'+v;
+ act(id[0]==='w'?'salvage':'salvagearmor',id.slice(2));
+});
+ov.addEventListener('change',e=>{if(e.target.matches('select[data-slot]')){const i=+e.target.dataset.slot;C.slot(g,i,e.target.value||null);drawMenu();ov.querySelector('select[data-slot="'+i+'"]')?.focus({preventScroll:true});}});
+bind('pause',()=>{if(screen==='play'){tab='kit';change('menu');}});
+function esc(){if(screen==='play'){tab='kit';change('menu');}else if(screen==='menu'||screen==='trade')change('play');else if(screen==='quit')change('menu');else if(screen==='starter')change('race');else if(screen==='arsenal')change('help');else if(['race','help','hall'].includes(screen))change('home');}
+const intKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyF','KeyE','KeyQ','KeyR','Space','Escape'];
+addEventListener('keydown',e=>{if(!intKeys.includes(e.code))return;if(screen==='play'||e.code==='Escape')e.preventDefault();if(rotateBlocked&&e.code!=='Escape')return;if(e.code==='Escape'){if(!e.repeat)esc();return;}if(screen!=='play')return;audioReady();keys.add(e.code);if(!e.repeat){edge.add(e.code);if(e.code==='KeyF')currentShop();}});
+addEventListener('keyup',e=>keys.delete(e.code));
+function suspend(){resetInput();if(screen==='play'&&g)change('menu');}
+addEventListener('blur',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
+const canvasPoint=e=>{const b=canvas.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];};
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){if(usedTouch&&!touchMode.matches){usedTouch=false;syncLayout();}mouse=canvasPoint(e);directional=true;}});
+canvas.addEventListener('pointerdown',e=>{if(screen==='play'&&e.button===0&&e.pointerType!=='touch'){if(usedTouch&&!touchMode.matches){usedTouch=false;syncLayout();}audioReady();mouse=canvasPoint(e);held=true;edge.add('pointer');directional=true;}});
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointerType!=='touch')held=false;});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+const touchStick=el('stick'),touchMode=matchMedia('(pointer: coarse)'),portrait=matchMedia('(orientation: portrait)');
+const touchButtons=Object.fromEntries([...document.querySelectorAll('[data-touch]')].map(b=>[b.dataset.touch,b]));
+const pointers=new Map();
+let stickId=null,origin=null,fireUntil=0,rotateBlocked=false;
+function clearStick(){stickId=null;origin=null;stick={x:0,y:0};touchStick.firstElementChild.style.transform='';touchStick.classList.remove('engaged');}
+function resetInput(){
+ held=false;touchFire=false;fireUntil=0;keys.clear();edge.clear();clearStick();
+ for(const [id,b] of pointers){if(b.hasPointerCapture?.(id))b.releasePointerCapture(id);b.classList.remove('engaged');}
+ pointers.clear();
+}
+function syncLayout(){
+ const rotate=usedTouch&&portrait.matches&&screen==='play';
+ if(rotate!==rotateBlocked){rotateBlocked=rotate;resetInput();acc=0;}
+ document.documentElement.classList.toggle('touch-mode',usedTouch);
+ el('rotateHint').hidden=!rotate;
+ el('touch').hidden=screen!=='play'||rotate;
+}
+touchMode.addEventListener('change',e=>{if(e.matches)usedTouch=true;syncLayout();});
+portrait.addEventListener('change',()=>{resetInput();syncLayout();});
+const canTouch=()=>screen==='play'&&!rotateBlocked;
+const enableTouch=e=>{if(e.pointerType==='touch'){usedTouch=true;syncLayout();}};
+canvas.addEventListener('pointerdown',enableTouch);
+touchStick.addEventListener('pointerdown',e=>{
+ if(!canTouch()||stickId!==null||e.button!==0)return;
+ e.preventDefault();enableTouch(e);audioReady();stickId=e.pointerId;origin=[e.clientX,e.clientY];
+ touchStick.setPointerCapture(e.pointerId);pointers.set(e.pointerId,touchStick);touchStick.classList.add('engaged');
+});
+touchStick.addEventListener('pointermove',e=>{
+ if(e.pointerId!==stickId||!origin)return;
+ const dx=e.clientX-origin[0],dy=e.clientY-origin[1],d=Math.hypot(dx,dy),range=touchStick.clientWidth*.36;
+ stick=d<5?{x:0,y:0}:{x:dx/Math.max(d,range),y:dy/Math.max(d,range)};
+ touchStick.firstElementChild.style.transform='translate('+stick.x*range*.79+'px,'+stick.y*range*.79+'px)';
+});
+function endPointer(e){
+ const b=pointers.get(e.pointerId);if(!b||b!==e.currentTarget)return;pointers.delete(e.pointerId);b.classList.remove('engaged');
+ if(b===touchStick)clearStick();
+ if(b===touchButtons.fire){touchFire=false;if(e.type==='pointercancel'){fireUntil=0;edge.delete('pointer');}}
+}
+for(const b of [touchStick,...Object.values(touchButtons)])for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,endPointer);
+for(const [k,b] of Object.entries(touchButtons)){
+ b.addEventListener('pointerdown',e=>{
+  if(!canTouch()||e.button!==0||[...pointers.values()].includes(b))return;
+  e.preventDefault();enableTouch(e);audioReady();
+  if(k==='interact'){currentShop();return;}
+  b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,b);b.classList.add('engaged');
+  if(k==='fire'){touchFire=true;fireUntil=performance.now()+200;edge.add('pointer');}
+  else edge.add(({roll:'Space',q:'KeyQ',e:'KeyE',race:'KeyR'})[k]);
+ });
+ // Keyboard/assistive activation without duplicating a physical pointer action.
+ b.addEventListener('click',e=>{if(e.detail!==0||!canTouch())return;audioReady();
+  if(k==='interact')currentShop();else {if(k==='fire')fireUntil=performance.now()+200;edge.add(({fire:'pointer',roll:'Space',q:'KeyQ',e:'KeyE',race:'KeyR'})[k]);}
+ });
+}
+el('touch').addEventListener('contextmenu',e=>e.preventDefault());
+let ctx=null,mute=false;try{mute=localStorage.getItem('mossbell-mute')==='true';}catch{}
+function audioReady(){if(mute)return;try{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume().catch(()=>{});}catch{mute=true;}}
+function sound(type){if(mute||!ctx||ctx.state!=='running')return;const presets={soft:[240,.09,.05,'sine'],loot:[510,.19,.07,'sine'],slash:[110,.1,.034,'triangle'],fire:[205,.08,.03,'triangle'],bell:[148,.7,.14,'sine'],hit:[62,.14,.075,'triangle'],level:[470,.29,.10,'sine'],win:[411,.7,.11,'sine']};
+ const [freq,len,vol,form]=presets[type]||presets.soft,now=ctx.currentTime;const o=ctx.createOscillator(),a=ctx.createGain();o.type=form;o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(type==='loot'||type==='level'?freq*1.7:freq*.62,now+len);a.gain.setValueAtTime(.0001,now);a.gain.exponentialRampToValueAtTime(vol,now+.019);a.gain.exponentialRampToValueAtTime(.0001,now+len);o.connect(a).connect(ctx.destination);o.start();o.stop(now+len+.018);}
+function cached(id,html){if(hudCache[id]===html)return;hudCache[id]=html;el(id).innerHTML=html;}
+function hud(dt){const p=g.p;
+ const t=el('levelToast'),visible=screen==='play'&&g.levelCue>0;t.classList.toggle('lit',visible);t.setAttribute('aria-hidden',String(!visible));if(visible)cached('levelToast','<b>LEVEL UP</b> <span>LV '+p.lv+'　能力点 +3</span>');
+ cached('relicStrip',p.relics.map(k=>'<span class="relic-badge" title="'+C.RELICS[k][0]+'">'+C.RELICS[k][2]+'</span>').join(''));
+ el('waveTag').hidden=!(screen==='play'&&g.waveCue>0);if(g.waveCue>0)el('waveTag').textContent=g.entities.some(e=>(e.elite||e.k==='elite')&&!e.dead)?'強敵が接近':'群れが接近';
+ el('bossArenaNote').hidden=!g.arena;el('bossArenaNote').textContent='鐘の結界内で戦う';
+ const  boss=g.entities.find(e=>e.boss&&!e.dead);el('identity').textContent='LV '+p.lv+'  ·  '+(C.JOBS[p.job]?.[0]||C.RACES[p.race][0]);el('pfp').textContent=ancestry(p.race).mark;el('hpFill').parentElement.classList.toggle('braced',p.brace>0);el('hpFill').style.width=(p.hp/C.maxHP(p)*100)+'%';el('hpValue').textContent=Math.ceil(p.hp)+' / '+C.maxHP(p);el('xpFill').style.width=(p.xp/C.xpNeed(p.lv)*100)+'%';el('gold').textContent=p.gold;el('points').textContent=p.points?'能力点 '+p.points+(usedTouch?'':'  ·  Esc'):'';
+ const next=C.nextBoss?.(g),bellAt=(C.BELL_TIMES??[300,600,900])[g.phase]??900;
+ el('clock').textContent=boss?'BOSS':timefmt(bellAt-g.t);
+ el('phaseLabel').textContent=boss?'鐘が鳴った':'次の鐘 '+(g.phase+1)+' / 3';
+ el('bossHud').hidden=!boss;if(boss){el('bossName').textContent=boss.name;el('bossFill').style.width=Math.max(0,boss.hp/boss.max*100)+'%';}document.querySelectorAll('.clock-pips i').forEach((a,i)=>a.classList.toggle('on',i<g.phase));
+ el('bossForecast').hidden=!next;
+ if(next)cached('bossForecast','<small>'+safe(boss?'交戦中':'次のボス')+' ・ '+safe(next.name)+'</small><b>弱点 '+elementTag(next.weak)+'</b><small>使用 '+elementTag(next.element)+'　耐性 '+elementTag(next.resist)+'</small>');
+ const innate=ancestry(p.race),racialCd=Math.ceil(p.raceCd||0),returnReady=p.race==='owl'&&!!p.raceAnchor;
+ touchButtons.race.classList.toggle('cool',racialCd>0);touchButtons.race.classList.toggle('return-ready',!!returnReady);
+ touchButtons.race.firstElementChild.textContent=innate.mark;
+ touchButtons.race.lastElementChild.textContent=returnReady?'帰還':racialCd>0?racialCd+'秒':'固有';
+ touchButtons.race.setAttribute('aria-label',returnReady?'固有技：印へ帰還':'固有技：'+innate.active+(racialCd>0?' 残り'+racialCd+'秒':''));
+ const n=g.arena?null:C.nearest(g);
+ touchButtons.interact.hidden=!n;
+ for(const [i,k] of ['q','e'].entries()){
+  const b=touchButtons[k],sk=C.SKILLS[p.slots[i]],cd=Math.ceil(p.skillCd[i]);
+  b.classList.toggle('cool',cd>0);b.disabled=!sk;
+  b.lastElementChild.textContent=cd>0?cd+'秒':'技';
+  b.setAttribute('aria-label',(sk?.[0]||'スキル'+(i+1))+(cd>0?' 残り'+cd+'秒':''));
+ }
+ touchButtons.roll.classList.toggle('cool',p.rollCd>0);
+ el('prompt').textContent=n?(usedTouch?'調べる：':'F  ·  ')+(n.kind==='shop'?'行商人':n.rare?'レア宝箱を開ける':'宝箱を開ける'):g.t<9?'小地図の◇は宝箱':g.t<20&&!usedTouch?'Qで最初の技  ·  Rで種族の固有技':'';
+ cached('feed',g.feed.map(o=>'<div>'+safe(o.s)+'</div>').join(''));
+ const it=C.weapon(p);cached('loadout',[[usedTouch?'攻撃':'左クリック',C.WEAPONS[it.k][0]+' '+it.t,0],...(usedTouch?[]:[['R',returnReady?'印へ帰還':innate.active,racialCd]]),...p.slots.map((s,i)=>[[ 'Q','E','常時'][i],C.SKILLS[s]?.[0]||'―',i<2?p.skillCd[i]:0])].map(([a,b,c])=>'<div class="slot'+(c>0?' cool':'')+'"><b>'+a+(c>0?' '+Math.ceil(c)+'s':'')+'</b><span>'+b+'</span></div>').join(''));
+ mapEvery-=dt;if(mapEvery>0)return;mapEvery=.14;map.clearRect(0,0,144,105);map.fillStyle='#20202c';map.fillRect(0,0,144,105);
+ const mark=(o,co,size,kind)=>{let x=5+o.x/C.WORLD.w*134,y=5+o.y/C.WORLD.h*95;map.beginPath();if(kind==='tri'){map.moveTo(x,y-size);map.lineTo(x+size,y+size);map.lineTo(x-size,y+size);map.closePath();}else if(kind==='diamond'){map.moveTo(x,y-size);map.lineTo(x+size,y);map.lineTo(x,y+size);map.lineTo(x-size,y);map.closePath();}else map.arc(x,y,size,0,Math.PI*2);map.fillStyle=co;map.fill();};
+ for(const b of [...g.boxes,...g.drops])if(!b.open)mark(b,b.rare?'#b9a4f2':'#c7a46e',b.rare?3.3:2.2,'diamond');for(const m of g.merchants)mark(m,'#9ecbd1',3,'tri');if(boss)mark(boss,'#f38586',4,'diamond');mark(p,'#fff0cc',3.3);
+}
+function getInput(){
+ const d=(a,b)=>keys.has(a)||keys.has(b);
+ const x=(+d('KeyD','ArrowRight'))-(+d('KeyA','ArrowLeft'))+stick.x,y=(+d('KeyS','ArrowDown'))-(+d('KeyW','ArrowUp'))+stick.y;let a=g.p.face,projectileA,touchTarget;
+ const fire=held||touchFire||edge.has('pointer')||(fireUntil>performance.now());
+ if(directional&&mouse&&!usedTouch){const q=view.world(...mouse);a=Math.atan2(q.y-g.p.y,q.x-g.p.x);projectileA=Math.atan2(q.y+C.SHOT_HEIGHT/C.FLOOR_Y-g.p.y,q.x-g.p.x);}
+ else if(usedTouch){
+  if(x||y)a=Math.atan2(y,x);
+  if(fire||edge.has('KeyQ')||edge.has('KeyE')||edge.has('KeyR'))touchTarget=touchAim();
+ }
+ return {x,y,a,projectileA,touchTarget,fire,roll:edge.has('Space'),q:edge.has('KeyQ'),e:edge.has('KeyE'),race:edge.has('KeyR')};
+}
+function touchAim(){return C.closestTouchTarget(g.p,g.entities,view.bodyVisible);}
+let hudIn=0,renderIn=0;
+function loop(now){const dt=Math.min(.09,(now-last)/1000);last=now;time+=dt;
+ if(g&&screen==='play'&&!rotateBlocked){
+   acc+=dt;while(acc>=1/60&&screen==='play'){const oldLV=g.p.lv,oldX=g.p.hp,oldZ=g.p.cd,oldBoss=g.entities.some(e=>e.boss&&!e.dead);const input=getInput();C.step(g,1/60,input);edge.clear();acc-=1/60;
+    if(g.p.lv>oldLV)sound('level');if(g.p.cd>oldZ+.025){fireUntil=0;sound(C.WEAPONS[C.weapon(g.p).k][1]?'fire':'slash');}if(g.p.hp<oldX)sound('hit');
+    if(!oldBoss&&g.entities.some(e=>e.boss&&!e.dead))sound('bell');
+    if(g.state==='won'){remember();sound('win');change('won');}
+    else if(g.state==='dead')change('dead');
+    else if(g.pending.length)change('choose');
+   }
+ }else acc=0;
+ hudIn+=dt;
+ if(g&&!el('hud').hidden&&hudIn>=.045){hud(hudIn);hudIn=0;}
+ // Keep field and input at full rate. Menus need no high-rate scenery underneath.
+ renderIn+=dt;
+ if(screen==='play'||renderIn>=1/24){
+  const target=usedTouch&&screen==='play'&&!rotateBlocked?touchAim():null;
+  const reach=target&&C.dist(g.p,target)<=C.itemReach(g.p)+target.r;
+  view.render(g,renderIn,time,{mouse:usedTouch?null:mouse,target,inReach:reach},screen);renderIn=0;
+ }
+ requestAnimationFrame(loop);
+}
+const onViewportResize=()=>{view.requestResize();syncLayout();};
+addEventListener('resize',onViewportResize);
+window.visualViewport?.addEventListener('resize',onViewportResize);
+window.addEventListener('pageshow',onViewportResize);
+drawMenu();syncLayout();requestAnimationFrame(loop);

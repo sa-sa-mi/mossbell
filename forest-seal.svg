@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="215" viewBox="0 0 680 215">
+<defs>
+ <radialGradient id="m"><stop stop-color="#fad9a9"/><stop offset="1" stop-color="#d98e78"/></radialGradient>
+ <linearGradient id="f" x2="0" y2="1"><stop stop-color="#70536a"/><stop offset="1" stop-color="#4d3e55"/></linearGradient>
+ <g id="pine" stroke="#1f1928" stroke-width="3" stroke-linejoin="round">
+  <path d="M-4 0-3-35H4L5 1Z" fill="#865e62"/><path d="m-21-14 10-13-7 1 13-19-6 2L1-65l13 23-6-1L21-27l-8-1 10 14-18-4-8 2Z" fill="#626573"/>
+  <path d="m-13-26 12-4 10 2m-17-16 5 1" stroke="#9b8290" stroke-width="1.5" fill="none"/>
+ </g>
+</defs>
+<g opacity=".75">
+ <path d="M13 205 78 148l51 29 69-58 37 30 52-18 65 46 82-43 47 31 62-56 58 38 52-24 21 72Z" fill="#504052"/>
+ <path d="M0 210 84 179l27 12 62-31 53 27 42-13 70 29 63-24 53 8 66-23 69 31 46-13 45 23v10H0Z" fill="url(#f)"/>
+</g>
+<circle cx="344" cy="103" r="77" fill="url(#m)" stroke="#a56d73" stroke-width="3"/>
+<circle cx="344" cy="103" r="67" fill="none" stroke="#f5cfa5" opacity=".6"/>
+<path fill="#3c2d42" d="M269 118c22-9 51-9 62-4 19 9 40 5 63 0l37-3-7 17c-29 2-50 11-74 7-16-3-39-10-63-3l-13-3Z" opacity=".25"/>
+<g stroke="#342633" fill="#513747" stroke-width="6" stroke-linejoin="round">
+ <path d="M300 154v-39q0-29 27-42q12-7 18-10q7 6 20 13q24 16 25 39v39h-20v-37q0-22-25-34q-24 15-25 34v37Z"/>
+ <path d="M332 127c5-9 4-19 13-23 8 4 8 14 13 23l-7 4h-11Z" fill="#efbd87" stroke-width="3"/>
+ <circle cx="345" cy="134" r="3" fill="#dc8e74" stroke="none"/>
+ <path d="M291 154h110l8 10H282Z" />
+</g>
+<g>
+ <use href="#pine" transform="translate(30 215)scale(2.7)"/><use href="#pine" transform="translate(91 213)scale(1.55)"/><use href="#pine" transform="translate(146 207)scale(.98)"/><use href="#pine" transform="translate(199 208)scale(1.25)"/>
+ <use href="#pine" transform="translate(487 205)scale(1.1)"/><use href="#pine" transform="translate(542 212)scale(1.45)"/><use href="#pine" transform="translate(591 215)scale(2.05)"/><use href="#pine" transform="translate(654 217)scale(2.75)"/>
+</g>
+<g fill="#eccda0"><path d="m172 75 3-7 3 7-3 7ZM492 70l3-7 3 7-3 7ZM237 42l2-5 2 5-2 5ZM434 40l2-5 2 5-2 5Z"/><circle cx="132" cy="104" r="2"/><circle cx="213" cy="105" r="2"/><circle cx="518" cy="105" r="2"/><circle cx="461" cy="94" r="2"/></g>
+</svg>
