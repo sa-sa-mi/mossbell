@@ -1,7 +1,7 @@
 const TAU=Math.PI*2;
 const pitch=n=>440*2**((n-69)/12);
 const softEnd=(t,len,fade=.014)=>Math.max(0,Math.min(1,(len-t)/fade));
-const limits={soft:[.095,.14],loot:[.32,.27],slash:[.13,.19],fire:[.12,.22],bell:[.98,.35],hurt:[.19,.36],level:[.46,.29],impact:[.16,.43],impactArc:[.20,.40],impactShield:[.23,.43],impactHeavy:[.23,.50],clear:[1.72,.56],finale:[2.56,.64]};
+const limits={soft:[.095,.14],loot:[.32,.27],slash:[.13,.19],fire:[.12,.22],bell:[.98,.35],hurt:[.19,.36],level:[.46,.29],impact:[.16,.43],impactArc:[.20,.40],impactShield:[.23,.43],impactHeavy:[.23,.50],clear:[1.72,.56],finale:[2.56,.64],quest:[.62,.31],journey:[.85,.32]};
 export const CUES=Object.freeze(Object.keys(limits));
 
 // All tones here are original synth patches, with no audio files or network fetches.
@@ -53,6 +53,12 @@ export function cueSamples(kind,hz=24000,variant=0){
  else if(kind==='loot'){tone(0,.19,72,.56);tone(.092,.22,79,.47);}
  else if(kind==='level'){tone(0,.21,72,.61);tone(.085,.25,76,.53);tone(.17,.28,81,.62);}
  else if(kind==='bell'){tone(0,len,43,.70,'bell');tone(.05,.87,55,.36,'bell');tone(.21,.73,62,.12,'bell');}
+ else if(kind==='quest'){
+  tone(0,.23,69,.41);tone(.11,.28,72,.36);tone(.23,.38,77,.46,'bell');tone(.235,.37,65,.16);
+ }else if(kind==='journey'){
+  tone(0,.54,50,.38,'bell');tone(.12,.55,57,.32,'horn');tone(.29,.54,62,.32,'bell');tone(.34,.48,65,.14);
+ }
+
  else if(kind==='clear'||kind==='finale'){
   const final=kind==='finale';
   // A rising minor-mode bell motif, then an open chord. The last bell adds
@@ -101,11 +107,11 @@ export function createSoundEngine(){
  function play(input,weight=1){
   if(muted||!ctx||!mix||ctx.state!=='running')return false;
   const kind=Object.hasOwn(limits,input)?input:'soft',music=kind==='clear'||kind==='finale';
-  if(!music&&lastMusic&&(kind==='level'||kind==='bell'))return false;
+  if(!music&&lastMusic&&(kind==='level'||kind==='bell'||kind==='quest'||kind==='journey'))return false;
   if(voices.size>=10&&!music)return false;
   if(music){
    stop(lastMusic);
-   for(const [voice,k] of voices)if(k==='level'||k==='bell')stop(voice);
+   for(const [voice,k] of voices)if(k==='level'||k==='bell'||k==='quest'||k==='journey')stop(voice);
   }
   const v=kind.startsWith('impact')?variation++%3:0,key=kind+':'+v;
   let buffer=buffers.get(key);

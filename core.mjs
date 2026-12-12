@@ -1,3 +1,4 @@
+import {CAMPAIGN_BEASTS,CAMPAIGN_BEAST_BY_ID,campaignWindup,campaignAreaHits} from './campaign-beasts.mjs?v=23';
 export const RACES={
  human:['灰の民','人間',[5,5,5,5],'#debf90','偏りがなく、拾った武器に合わせやすい。'],
  orc:['牙の民','オーク',[8,3,3,6],'#b8bf79','筋力と体力。重い一撃と近接戦向き。'],
@@ -53,6 +54,20 @@ export const WEAPONS={
  hexTome:['夜文字の魔書',2,2,40,1.17,381,304,83,'呪いの術弾が大きく弾ける。','curse','tome']};
 // Campaign starter does not enter the run loot table or random starter pool.
 Object.defineProperty(WEAPONS,'woodblade',{value:['木刀',0,0,18,.49,76,.89,18,'木を削った練習用の刀。','neutral','sword']});
+// Campaign-only affinities use the same well-tested wand and staff mechanics.
+Object.defineProperties(WEAPONS,{
+ storyStormWand:{value:['鏡鳴りの枝杖',2,2,17,.52,297,492,-1,'細い雷の術弾が奥の敵まで貫く。雷に弱い敵に有効。','thunder','wand']},
+ storyStormSpear:{value:['鏡鳴りの槍',0,0,31,.59,146,.38,45,'細く長い雷の突き。雷に弱い敵を少し離れて狙える。','thunder','spear']},
+ storyRimeSpear:{value:['晶霜の槍',0,0,24,.67,145,.39,45,'霜をまとう細長い槍。雷を帯びた敵の弱点を突く。','ice','spear']},
+ storyRimeBow:{value:['晶霜の弓',1,1,19,.69,398,624,0,'霜をまとった矢を放つ。雷を帯びた敵に有効。','ice','bow']},
+ storyTideSpear:{value:['冷脈の水槍',0,0,28,.68,151,.40,45,'冷たい水を帯びた長槍。火口の手前から一突きできる。','water','spear']},
+ storyTideBow:{value:['冷脈の水弓',1,1,23,.67,410,643,0,'軽い水の矢を素早く放つ。炎をまとう敵に有効。','water','bow']},
+ storyTideStaff:{value:['冷脈の大杖',2,2,28,.89,333,354,56,'着弾した地点で水の術弾が広がる。炎をまとう敵に有効。','water','staff']},
+ storySunStaff:{value:['祈灯の大杖',2,2,31,.87,332,360,57,'聖光の術弾が着弾地点で広がる。呪いの敵との戦いに向く。','holy','staff']},
+ storySunSpear:{value:['祈灯の白槍',0,0,33,.64,153,.41,46,'聖光を帯びた間合いの長い突き。呪いをまとう敵に有効。','holy','spear']},
+ storyDuskSword:{value:['宵影の大剣',0,0,45,.90,122,1.37,58,'届く範囲の広い呪いの刃。光の仮面を遠めから薙ぐ。','curse','sword']},
+ storyDuskBow:{value:['宵影の弓',1,1,25,.66,417,635,0,'呪いを帯びた軽い矢。聖光をまとう敵の弱点を狙える。','curse','bow']}
+});
 export const ELEMENTS={
  neutral:{name:'無属性',color:'#f5f2ed',icon:'◇'},
  fire:{name:'炎',color:'#ff816d',icon:'▲'},
@@ -224,7 +239,7 @@ const ATTACK_RELICS=new Set(['wisp','cinder','thorn','frostBell','bellDust','shu
 export const RARITY=['普及','上質','希少','遺物'];
 export function itemReach(p,it=weapon(p)){return WEAPONS[it.k][5]*(relic(p,'reach')?1.25:1)*(it.affix==='reach'?1.18:1);}
 export function attackInterval(p,it=weapon(p)){return recovery(p,WEAPONS[it.k])*(relic(p,'tempo')?.84:1)*(it.affix==='swift'?.88:1)/(1+armorBonuses(p).haste);}
-export function equip(g,i){if(!Number.isInteger(i)||!g.p.bag[i])return false;const p=g.p;p.equip=i;p.combo=0;p.echoStrike=null;p.hp=Math.min(maxHP(p),p.hp);return true;}
+export function equip(g,i){if(!Number.isInteger(i)||!g.p.bag[i]||(g.story&&(g.p.bag[i].level??1)>g.p.lv))return false;const p=g.p;p.equip=i;p.combo=0;p.echoStrike=null;p.hp=Math.min(maxHP(p),p.hp);return true;}
 export const recycleValue=w=>3+w.t*3+(w.rarity||0)*4;
 export const temperCost=w=>22+10*(w.rarity||0)+w.t*2;
 export function temper(g,i){const p=g.p,w=weapon(p);if(!g.merchants[i]||dist(p,g.merchants[i])>85||(w.rarity||0)>=3||p.gold<temperCost(w))return false;
@@ -244,7 +259,7 @@ const ALL_BODIES={
  embercap:[[0,-20,19,11],[0,-10,8,10]],rimebat:[[0,-17,11,13],[-15,-19,9,8],[15,-19,9,8]],stormroot:[[0,-19,14,18]],bogcrab:[[0,-10,15,10],[15,-9,9,8]],eliteBell:[[0,-26,16,16],[0,-13,17,13]],eliteCrab:[[0,-12,18,14],[18,-14,11,11]],kiln:[[0,-14,24,15],[13,-22,10,11]],thorn:[[0,-16,15,18],[0,-35,13,12]],eclipse:[[0,-16,19,18],[0,-35,14,11]],
  witch:[[2,-17,18,19],[2,-33,14,12]],king:[[0,-14,20,16],[0,-30,16,13]]
 };
-const bodyShape=e=>ALL_BODIES[e.k]||ALL_BODIES.mite;
+const bodyShape=e=>CAMPAIGN_BEAST_BY_ID[e.campaignKind]?.body||ALL_BODIES[e.k]||ALL_BODIES.mite;
 export const enemyScale=e=>e.r/(e.k==='wisp'?12:16);
 export const enemyBeat=e=>Math.sin((e.age||0)*(e.k==='pack'?16:10)+(e.seed||0)*7);
 export function enemyBob(e){const step=enemyBeat(e);return (e.k==='wisp'||e.k==='eliteMoth'||e.k==='rimebat')?step*4:e.dash>0?step*.55:-Math.abs(step)*1.25;}
@@ -301,9 +316,15 @@ export const ARMOR={
  eclipseRing:['蝕紋の環','ring',[3,0,3,0],0,0,0,{curse:.22,holy:-.15,fire:-.08}]
 
 };
+function armorScale(it){
+ const base=1+(Math.min(3,Math.max(1,it.t||1))-1)*.5;
+ // Story gear beyond the original forest keeps scaling through endgame.
+ if(it.level<=10||!it.level)return base;
+ return base+Math.max(0,it.level-15)*.022+(it.rarity||0)*.075;
+}
 export function armorMods(it){
  const a=ARMOR[it?.k];if(!a)return null;
- const m=1+(Math.min(3,Math.max(1,it.t||1))-1)*.5;
+ const m=armorScale(it);
  return {stats:a[2].map(n=>Math.round(n*m)),def:a[3]*m,xp:a[4]*m,haste:a[5]*m,res:Object.fromEntries(Object.entries(a[6]||{}).map(([k,v])=>[k,v*(1+(m-1)*.4)]))};
 }
 export function armorBonuses(p){
@@ -320,12 +341,12 @@ export function playerResists(p){
 }
 export function effective(p,i){
  let n=p.stats[i];
- for(const k of PARTS){const it=p.gear?.[k],a=ARMOR[it?.k];if(a?.[1]===k)n+=Math.round(a[2][i]*(1+(Math.min(3,Math.max(1,it.t||1))-1)*.5));}
+ for(const k of PARTS){const it=p.gear?.[k],a=ARMOR[it?.k];if(a?.[1]===k)n+=Math.round(a[2][i]*armorScale(it));}
  return n;
 }
 export const gearValue=it=>6+(it.t||1)*5;
 export function equipArmor(g,index){
- const p=g.p,it=p.armory?.[index],k=ARMOR[it?.k]?.[1];if(!k||!Number.isInteger(index))return false;
+ const p=g.p,it=p.armory?.[index],k=ARMOR[it?.k]?.[1];if(!k||!Number.isInteger(index)||(g.story&&(it.level??1)>p.lv))return false;
  p.gear??={};const previous=p.gear[k];p.gear[k]=it;
  if(previous)p.armory[index]=previous;else p.armory.splice(index,1);
  p.hp=Math.min(p.hp,maxHP(p));return true;
@@ -459,6 +480,14 @@ function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dea
  if(blocked){d*=e.elite?.49:.27;k*=.3;e.blockFlash=.18;}
  if(e.k==='eliteWard'&&e.recover>0)d*=1.26;
  if(e.k==='stag'&&e.boss){if(e.recover>0)d*=1.32;else if(dist(e,g.p)>176)d*=.66;}
+ // Regional boss guard restrains uninterrupted multi-hit bursts without
+ // reducing the value of a deliberately timed strike in the recovery window.
+ if((e.campaignKind||e.storyHard)&&e.boss){
+  const cadence=attackInterval(g.p);
+  if(cadence<.62)d*=Math.max(.48,Math.pow(cadence/.62,.65));
+  if(e.recover>0)d*=1.26;
+  else if(e.warn||e.campaignDash)d*=.60;
+ }
  d*=elementFactor(e,element)*ancestryDamage(g.p,element);
  if(execute&&!e.boss&&!e.elite){d=Math.max(d,e.hp);fx(g,'ring',e.x,e.y,Math.max(33,e.r*2),'#cf9de8',.42);}
  e.hp-=d;e.flash=.14;
@@ -938,8 +967,82 @@ function variantFire(g,e,w){
  }
  return false;
 }
+// Regional moves never run for the fifteen-minute field or the original forest.
+function regionalFoe(g,e,p,dt,d,beast){
+ if(e.campaignDash&&!(e.dash>0))e.campaignDash=null;
+ if(e.campaignDash){
+  const q=e.campaignDash,move=Math.min(dt,q.left)*q.speed;q.left-=dt;e.dash=Math.max(.001,q.left);
+  e.x=clamp(e.x+Math.cos(q.a)*move,24,WORLD.w-24);e.y=clamp(e.y+Math.sin(q.a)*move,24,WORLD.h-24);
+  if(g.arena)limitArena(g,e,e.r);
+  if(!q.hit&&dist(e,p)<e.r+p.r+4){q.hit=true;incoming(g,e.d+(e.boss?8:4),e.element);}
+  if(q.left<=0){e.campaignDash=null;e.dash=0;e.recover=q.recover;}
+  return;
+ }
+ if(e.warn){
+  const w=e.warn;w.t-=dt;if(w.t>0)return;
+  e.warn=null;
+  const elem=e.element||'neutral',tone=elem==='neutral'?'#e6a39c':elementColor(elem);
+  if(w.k==='summon'){
+   const local=CAMPAIGN_BEASTS[g.story?.field]?.mobs??[];
+   for(const [i,at] of w.portals.entries()){
+    if(g.entities.length>=60)break;
+    const b=local[(e.id+i)%local.length];if(!b)break;
+    const add=spawn(g,null,b.base,at);if(g.arena)limitArena(g,add,b.r);
+    Object.assign(add,{campaignKind:b.id,hp:b.hp,max:b.hp,d:Math.ceil(b.d*.83),v:b.v,r:b.r,
+      element:b.element,weak:b.weak,resist:b.resist,hue:b.hue,summoned:e.id,recover:.85,cd:1.38+i*.30});
+    fx(g,'ring',add.x,add.y,add.r*2,tone,.81);
+   }
+   if(w.portals.length)note(g,e.name+'が眷属を呼んだ');
+  }else if(w.k==='rush'){
+   e.campaignDash={a:w.a,left:w.len/w.speed,speed:w.speed,recover:w.recover};
+   e.dash=e.campaignDash.left;e.da=w.a;
+  }else if(w.arcs){
+   for(const [i,q] of w.arcs.entries())shot(g,e.x,e.y,w.a+q,w.speed*(i%2===0?1:.9),w.range,e.d*w.damage,tone,{foe:true,element:elem,r:e.boss?7:5});
+   e.recover=e.boss?.28:.18;
+  }else if(w.spots){
+   for(const s of w.spots){const t=s.delay;g.hazards.push({...s,t,max:t,d:e.d*w.damage,element:elem});}
+   e.recover=e.boss?.38:.31;
+  }else if(w.lanes||w.donut){
+   if(campaignAreaHits(p,w))incoming(g,e.d*w.damage,elem);
+   fx(g,'campaign-cut',w.donut?.x??e.x,w.donut?.y??e.y,w.donut?.r??0,tone,.29,{lanes:w.lanes,donut:w.donut});
+   e.recover=e.boss?.47:.32;
+  }
+  return;
+ }
+ if(e.cd<=0){
+  const isLord=e.boss&&e.campaignKind===CAMPAIGN_BEASTS[g.story?.field]?.boss?.id;
+  if(isLord&&!e.campaignCalled&&e.hp/e.max<.55){
+   // A regional lord calls nearby inhabitants once; they yield no loot.
+   const w=summoning(g,e,2);e.campaignCalled=true;
+   if(w.portals.length){e.warn=w;e.cd=1.6;return;}
+  }
+  const w=campaignWindup(e,p,g.arena,WORLD);
+  if(w){
+   if(e.storyEase){
+    w.t+=.16;w.max=w.t;w.cd+=.26;
+    if(w.spots)for(const spot of w.spots)spot.delay+=.15;
+   }
+   e.warn=w;e.cd=w.cd;e.campaignCycle=(e.campaignCycle||0)+1;return;
+  }
+ }
+ const keep=beast.keep;
+ const move=keep&&d<keep?d<keep-35?-.32:0:d>e.r+p.r+3?1:0,v=e.v*(e.slow?.43:1)*move;
+ e.x=clamp(e.x+Math.cos(e.a)*v*dt,19,WORLD.w-19);e.y=clamp(e.y+Math.sin(e.a)*v*dt,19,WORLD.h-19);
+ if(d<e.r+p.r+2){
+  const core=e.campaignKind==='bellsoul',janus=e.campaignKind==='goldenjanus';
+  if((core||janus)&&!e.storyHard){
+   // Body contact stays dangerous, but cannot tick at the global damage
+   // gap. Deliberate attacks elsewhere in this routine don't use this guard.
+   if(g.sim>=(e.bossContactAt||0)&&p.iv<=0){
+    e.bossContactAt=g.sim+(core?.94:.78);incoming(g,e.d*(core?.72:.85),e.element);
+   }
+  }else incoming(g,e.d,e.element);
+ }
+}
 function foe(g,e,dt){const p=g.p;e.age+=dt;e.cd-=dt;e.flash=Math.max(0,e.flash-dt);e.slow=Math.max(0,e.slow-dt);e.recover=Math.max(0,(e.recover||0)-dt);e.blockFlash=Math.max(0,(e.blockFlash||0)-dt);e.a=Math.atan2(p.y-e.y,p.x-e.x);const d=dist(e,p);
  if(e.recover>0)return;
+ const regional=g.storyHooks&&CAMPAIGN_BEAST_BY_ID[e.campaignKind];
+ if(regional){regionalFoe(g,e,p,dt,d,regional);return;}
  if(e.elite&&eliteTactics(g,e,dt,d))return;
  if(e.warn){const w=e.warn;w.t-=dt;if(w.t<=0){if(w.k==='summon'){callAdds(g,e,w,BOSS_ADDS[e.k]);e.warn=null;return;}if(variantFire(g,e,w)){e.warn=null;return;}if(w.k==='rush'){e.dash=e.boss?.56:.45;e.da=w.a;}if(w.k==='burst'){const rays=e.fury?14:12;for(let i=0;i<rays;i++)foeShot(g,e,w.a+i*TAU/rays,172+e.phase*18+(e.fury?10:0));}if(w.k==='ring'){g.hazards.push({x:w.x,y:w.y,r:99+12*e.phase,t:.65,max:.65,d:e.d+6,element:e.element});for(let i=-1;i<2;i++)foeShot(g,e,w.a+i*.22,236);}if(w.k==='spit')foeShot(g,e,w.a,181);e.warn=null;}return;}
  if(e.dash>0){e.dash-=dt;const speed=e.fury?444:e.boss||e.k==='elite'?401:e.k==='ram'?332:280;e.x=clamp(e.x+Math.cos(e.da)*speed*dt,24,WORLD.w-24);e.y=clamp(e.y+Math.sin(e.da)*speed*dt,24,WORLD.h-24);if(dist(e,p)<e.r+p.r+4)incoming(g,e.d+13,e.element);if(e.dash<=0&&(e.boss||e.k==='bogcrab'))e.recover=e.boss?.59:.45;return;}

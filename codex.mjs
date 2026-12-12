@@ -1,4 +1,10 @@
-import * as C from './core.mjs?v=22';
+import * as C from './core.mjs?v=23';
+import {CAMPAIGN_FIELDS} from './campaign-world.mjs?v=23';
+import {CAMPAIGN_BEASTS} from './campaign-beasts.mjs?v=23';
+
+const campaignRegions=CAMPAIGN_FIELDS.filter(r=>CAMPAIGN_BEASTS[r.id]);
+export const CODEX_REGIONS=campaignRegions.map(r=>r.id);
+const shortRegions={plains:'草原',cave:'洞窟',graveyard:'墓地',mountain:'山岳',snow:'雪原',volcano:'火山',temple:'聖廟',abyss:'深淵'};
 
 const sections={
  relics:{label:'遺物',note:'持っているだけで働く。エリートの宝箱から、ときどき見つかる。'},
@@ -6,7 +12,8 @@ const sections={
  armor:{label:'防具',note:'表示は装備Lv 1の性能。耐性がマイナスの属性からは、受けるダメージが増える。'},
  mobs:{label:'雑魚敵',note:'敵の攻撃と対処の手がかり。色だけでなく、動きと予兆にも注目。'},
  elites:{label:'エリート',note:'毎分現れる強敵。倒すとレア宝箱、ときどき遺物が手に入る。'},
- bosses:{label:'ボス',note:'5分・10分・15分に鐘が鳴る。小地図の下で次のボスの弱点を確認できる。'}
+ bosses:{label:'ボス',note:'5分・10分・15分に鐘が鳴る。小地図の下で次のボスの弱点を確認できる。'},
+ campaign:{label:'地域の敵',note:'ストーリーに登場する敵。行き先を選んで予習しよう。'}
 };
 const weaponTypes=['近接','物理遠距離','魔法遠距離'];
 const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -20,6 +27,22 @@ const bellNames=['第一の鐘','第二の鐘','第三の鐘'];
 const enemyGroups={
  mobs:['normal','森の群れ'],elites:['elite','精鋭の影'],bosses:['boss','鐘を守る者']
 };
+
+const portrait=k=>'<canvas class="enemy-portrait" width="144" height="120" data-enemy-portrait="'+esc(k)+'"></canvas>';
+const enemyEntry=(k,e,tags=[])=>item(e.name,portrait(k),[
+ ...tags,elementBadge(e.element||'neutral','攻撃 '),elementBadge(e.weak,'弱点 '),elementBadge(e.resist,'耐性 ')
+],e.behavior,true);
+
+function campaignIndex(id){
+ const area=campaignRegions.find(r=>r.id===id)??campaignRegions[0];
+ const nav='<nav class="codex-regions" aria-label="ストーリーの地域">'+campaignRegions.map(r=>
+  '<button type="button" class="btn quiet" data-act="codexregion" data-v="'+esc(r.id)+'" aria-label="'+esc(r.name)+'" aria-pressed="'+(r.id===area.id)+'">'+esc(shortRegions[r.id]??r.name)+'</button>'
+ ).join('')+'</nav>';
+ const {mobs,gate,boss}=CAMPAIGN_BEASTS[area.id];
+ const leaders=[gate&&enemyEntry(gate.id,gate,[badge('門番')]),boss&&enemyEntry(boss.id,boss,[badge('地域ボス')])].filter(Boolean);
+ return {nav,list:'<div class="codex-area"><h3>'+esc(area.name)+'</h3><p>'+esc(area.subtitle)+'</p></div>'+
+  group('雑魚敵',mobs.map(e=>enemyEntry(e.id,e)))+group('門番・ボス',leaders)};
+}
 
 function entries(kind,slotIcon){
  if(kind==='relics')return group('森の遺物',Object.values(C.RELICS).map(([name,body,icon])=>item(name,glyph(icon),[],body)));
@@ -35,17 +58,16 @@ function entries(kind,slotIcon){
  }))).join('');
  const [rank,title]=enemyGroups[kind];
  const bestiary=Object.entries(C.ENEMY_GUIDE).filter(([,e])=>e.kind===rank);
- const enemy=([k,e])=>item(e.name,'<canvas class="enemy-portrait" width="144" height="120" data-enemy-portrait="'+esc(k)+'"></canvas>',[
-  elementBadge(e.element||'neutral','攻撃 '),elementBadge(e.weak,'弱点 '),elementBadge(e.resist,'耐性 ')
- ],e.behavior,true);
+ const enemy=([k,e])=>enemyEntry(k,e);
  if(kind==='bosses'&&bestiary.every(([,e])=>e.bell>=1&&e.bell<=3))return bellNames.map((n,i)=>group(n,bestiary.filter(([,e])=>e.bell===i+1).map(enemy))).join('');
  return group(title,bestiary.map(enemy));
 }
 
-export function codexPanel(kind='relics',slotIcon=k=>glyph('◇')){
+export function codexPanel(kind='relics',slotIcon=k=>glyph('◇'),campaignRegion='plains'){
  if(!Object.hasOwn(sections,kind))kind='relics';
+ const campaign=kind==='campaign'?campaignIndex(campaignRegion):null;
  const tabs=Object.entries(sections).map(([id,{label}])=>'<button type="button" class="tab" data-act="codextab" data-v="'+id+'" aria-pressed="'+(kind===id)+'">'+label+'</button>').join('');
  return '<div class="panel codex-panel"><header class="codex-head"><div><div class="eyebrow">FOREST ARCHIVE</div><h2>森の図鑑</h2></div><button type="button" class="btn quiet codex-home" data-act="home">タイトルへ</button></header>'+
-  '<nav class="tabrow codex-tabs" aria-label="図鑑の分類">'+tabs+'</nav>'+
-  '<p class="codex-intro">'+sections[kind].note+'</p><div class="codex-scroll" role="region" tabindex="0" aria-label="'+sections[kind].label+'の一覧">'+entries(kind,slotIcon)+'</div></div>';
+  '<nav class="tabrow codex-tabs" aria-label="図鑑の分類">'+tabs+'</nav>'+(campaign?.nav??'')+
+  '<p class="codex-intro">'+sections[kind].note+'</p><div class="codex-scroll" role="region" tabindex="0" aria-label="'+sections[kind].label+'の一覧">'+(campaign?.list??entries(kind,slotIcon))+'</div></div>';
 }

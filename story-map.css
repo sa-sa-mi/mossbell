@@ -74,3 +74,33 @@
  #storyCue:not([hidden]){animation:storyCueArrive .19s ease-out;}
  @keyframes storyCueArrive{from{opacity:0;transform:translate(-50%,-6px)}}
 }
+
+.map-tabs{display:flex;gap:4px;flex:none}
+.map-tabs .btn[aria-pressed=true]{background:#3d515c;border-color:#d7c394;color:#fff2c6}
+.atlas-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:stretch}
+.atlas-tile{min-width:0;border:1px solid #526b72;background:#1c2a35;border-radius:3px;padding:5px;display:flex;flex-direction:column;gap:2px}
+.atlas-tile.is-here{border-color:#d8bd82;background:#364743}
+.atlas-tile.is-locked{background:#17232b;color:#c2cbd0}
+.atlas-tile>header{display:flex;justify-content:space-between;gap:2px;flex-wrap:wrap;font-size:9px;color:#c5d7d6}
+.atlas-tile>b{font-size:13px;line-height:1.1}
+.atlas-tile>small,.atlas-tile p{font-size:10px;line-height:1.25}
+.atlas-tile p{color:#b7c5c6;padding:0;margin:1px 0 4px}
+.atlas-tile .btn{margin-top:auto;align-self:start}
+#storyFieldName{font-family:var(--serif);max-width:40vw;font-size:clamp(13px,2.3vw,25px);line-height:1.05;text-align:center;color:#e7e6ca;margin:3px auto 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:470px){.atlas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:390px) and (orientation:landscape){
+ .forest-map-chart{height:80px}
+ .forest-map-panel .map-tabs .btn{min-height:27px}
+}
+.forest-map-row .map-weak{color:#e9d29e}
+/* Keep new-event copy away from the avatar and its attack tells on short screens. */
+@media(max-height:430px) and (orientation:landscape){
+ #storyCue,#storyCue[data-kind=boss-start],#storyCue[data-kind=boss-clear]{
+  left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 53px);
+  transform:none;min-width:0;width:clamp(142px,29vw,235px);max-width:none;text-align:left;
+ }
+}
+@media(max-height:430px) and (orientation:landscape) and (prefers-reduced-motion:no-preference){
+ #storyCue:not([hidden]){animation:storyCueMobile .19s ease-out}
+ @keyframes storyCueMobile{from{opacity:0;transform:translateY(-4px)}}
+}
