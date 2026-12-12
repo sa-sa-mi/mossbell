@@ -452,3 +452,58 @@ h3{color:#d8e3e3;font-size:14px}
    layout viewport captured before iOS rotated. Safe areas belong to controls. */
 #app{height:100vh;height:100dvh}
 #field{inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto}
+
+/* Field archive: navigation stays put while its entries scroll. */
+#overlay:has(.codex-panel){overflow:hidden}
+.panel.codex-panel{width:min(880px,100%);height:min(680px,100%);display:flex;flex-direction:column;min-height:0;padding:clamp(14px,3vw,27px);margin:0}
+.codex-head{display:flex;align-items:center;justify-content:space-between;gap:9px;flex:none}
+.codex-head h2{margin:0 0 5px;font:700 clamp(25px,4vw,37px)/1.15 var(--serif);color:#e9ede9}
+.codex-head .eyebrow{color:#d8bb87;margin-bottom:4px}
+.codex-head .codex-home{white-space:nowrap}
+.codex-tabs{flex:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:7px 0 0;align-items:stretch}
+.codex-tabs .tab{padding:8px 3px;white-space:nowrap;min-height:36px}
+.codex-tabs .tab[aria-pressed="true"]{background:#2e4050;border-color:#6a8492;border-bottom-color:#c3d6d0;color:#f0f2e8}
+.codex-intro{flex:none;color:var(--muted);font-size:12px;line-height:1.5;margin:8px 0}
+.codex-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#73909a #182632;padding:1px 6px 8px 0}
+.codex-scroll:focus-visible{outline:2px solid #d9e6d1;outline-offset:3px}
+.codex-group + .codex-group{margin-top:11px}
+.codex-group h3{margin:1px 0 5px;font-size:12px;letter-spacing:.07em;color:#c8d6d9}
+.codex-group h3 small{color:#9aacb5;margin-left:5px}
+.codex-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,224px),1fr));gap:6px}
+.codex-entry{display:flex;align-items:flex-start;gap:8px;min-width:0;border:1px solid #445b68;border-radius:3px;padding:8px 9px;background:linear-gradient(125deg,#2b3e4e,#202e3a)}
+.codex-emblem{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;color:#e3d3a6}
+.codex-emblem .gear-icon{width:30px;height:30px}
+.codex-glyph{display:grid;place-items:center;width:100%;height:100%;border:1px solid #72848f75;border-radius:3px;background:#172430;color:var(--chip,#e3d3a6);font-size:20px}
+.codex-data{min-width:0;flex:1}
+.codex-data h4{margin:0;color:#ecf0ec;font-size:13px;line-height:1.3}
+.codex-data p{color:#c6d2d6;font-size:12px;line-height:1.48;margin:4px 0 0;overflow-wrap:anywhere}
+.codex-chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.codex-chips:empty{display:none}
+.codex-chip{color:var(--chip,#d9c79d);background:#121e2a88;border:1px solid #637c836d;padding:1px 4px;border-radius:2px;font-size:10px;white-space:nowrap}
+@media(max-height:440px){
+ .panel.codex-panel{padding:10px 12px}
+ .codex-head h2{font-size:25px;margin-bottom:0}
+ .codex-head .eyebrow{font-size:9px;margin-bottom:2px}
+ .codex-head .codex-home{padding:6px 10px;min-height:34px}
+ .codex-tabs{margin-top:4px}
+ .codex-tabs .tab{padding:5px 3px;min-height:35px}
+ .codex-intro{margin:5px 0}
+}
+@media(max-width:420px){
+ .codex-tabs .tab{font-size:11px;padding-inline:0}
+}
+
+/* Health and experience stay centered on both input modes. Keep tap controls
+   clear by sizing the touch dock to the gap between the two control groups. */
+#hud .run-dock{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(95%,560px);display:flex;flex-direction:column;align-items:center;gap:5px}
+#hud .run-dock :is(.playercard,.loadout,.controls,#prompt){position:static;inset:auto;transform:none}
+#hud .run-dock .playercard{width:min(100%,290px)}
+#hud .run-dock .loadout{display:flex}
+#hud .run-dock .controls{width:100%}
+#hud .relic-strip{top:calc(env(safe-area-inset-top) + 12px)}
+.touch-mode #hud .run-dock{width:min(218px,max(110px,calc(100% - 372px - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right)))));bottom:calc(env(safe-area-inset-bottom) + 7px)}
+.touch-mode #hud .run-dock :is(.loadout,.controls){display:none}
+.touch-mode #hud .run-dock #prompt{max-width:100%;font-size:10px;padding:4px 7px}
+.touch-mode #hud .run-dock .playercard{width:100%;padding:5px;gap:5px}
+.touch-mode #hud .run-dock .pfp{width:27px;height:27px;font-size:15px}
+.touch-mode #hud .relic-strip{top:calc(env(safe-area-inset-top) + 9px)}

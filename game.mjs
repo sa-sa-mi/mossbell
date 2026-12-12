@@ -1,12 +1,13 @@
-import * as C from './core.mjs?v=11';
-import {art} from './art.mjs?v=11';
+import * as C from './core.mjs?v=12';
+import {art} from './art.mjs?v=12';
+import {codexPanel} from './codex.mjs?v=12';
 const el=id=>document.getElementById(id), canvas=el('field'),view=art(canvas),ov=el('overlay'),map=el('map').getContext('2d');
 const bind=(id,fn)=>el(id).addEventListener('click',fn);
 const CAT=['近接','物理遠距離','魔法遠距離'], ST=['筋力','敏捷','知力','体力'];
 const marks={human:'灯',orc:'牙',elf:'角'};
 const SAVE='mossbell-hall-v1', CONT='mossbell-run-checkpoint-v1';
 const keys=new Set(), edge=new Set(), salvagePicks=new Set();
-let salvageMode=false,salvageConfirm=false,salvageReceipt='',previewRace='human',arsenalKind=0;
+let salvageMode=false,salvageConfirm=false,salvageReceipt='',previewRace='human',arsenalKind=0,codexKind='relics';
 const clearSalvage=()=>{salvageMode=salvageConfirm=false;salvagePicks.clear();salvageReceipt='';};
 let hudCache={},g=null,screen='home',tab='kit',race=null,seed=0,cards=[],merchant=null,held=false,mouse=null,directional=false,stick={x:0,y:0},touchFire=false,usedTouch=matchMedia('(pointer: coarse)').matches,last=performance.now(),mapEvery=0,time=0,acc=0,storeNotice='',savedWin=false,bagPick='';
 function makeSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]||1;}
@@ -113,15 +114,17 @@ function drawMenu(focus=false){
  setHUD(!!g&&['play','menu','trade','choose'].includes(screen));
  if(screen==='play'){show('');return;}
  if(screen==='home'){
-  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘が鳴るまで、森は眠らない。<br>武器を手に取り、次の一振りで道を選べ。</p><div class="actions">'+(savedCheckpoint()?button('鐘の続きから','load','','primary'):'')+button('旅を始める','start','',savedCheckpoint()?'quiet':'primary')+button('殿堂','hall')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">三つの鐘 · ソロ15分 · PC / スマホ横持ち · 試遊版 11</div></div>');
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘が鳴るまで、森は眠らない。<br>武器を手に取り、次の一振りで道を選べ。</p><div class="actions">'+(savedCheckpoint()?button('鐘の続きから','load','','primary'):'')+button('旅を始める','start','',savedCheckpoint()?'quiet':'primary')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">三つの鐘 · ソロ15分 · PC / スマホ横持ち · 試遊版 12</div></div>');
  }else if(screen==='race'){
   show(originPanel());
  }else if(screen==='starter'){
   show(panel('02 / FIRST ARM','旅の一振り',C.RACES[race][0]+'として森へ向かう。最初に持ち込める武器は、この中からひとつ。','<div class="cards">'+cards.map((k,i)=>{const w=C.WEAPONS[k];return card(w[0],CAT[i],slotIcon(k),w[8],'適性 '+C.STAT[w[2]]+'　基礎威力 '+w[3],'weapon',k);}).join('')+'</div>',button('種族を選び直す','start','','quiet')));
  }else if(screen==='help'){
-  show(panel('FIELD NOTES','森の歩き方','鐘は5分・10分・15分。ボス戦中は時計が止まる。最初の2体を倒すとチェックポイント。', '<div class="rows journal"><div class="listrow"><div><b>移動と攻撃</b><br>WASDで移動、マウスで照準、左クリックで攻撃。Spaceで回避、Fで調べる。Rで種族の固有技。<br>スマホは横持ち。左下をドラッグして移動、右下の攻撃をタップ（長押しで連打）。画面内でいちばん近い敵に自動で狙いを合わせる。敵の頭上の印が照準。近接は間合いまで近づいてから。右上のⅡで手帳を開く。<br>近接を当てると一瞬、受けるダメージが減る。</div></div><div class="listrow"><div><b>育て方</b><br>撃破で経験値を直接獲得。レベルごとに能力点＋3。手帳の「装備・能力」でまとめ振り。防具は宝箱や行商人から入手できる。Q/Eは覚えた技。種族の固有技は別枠。スマホは「固有」をタップ。</div></div><div class="listrow"><div><b>宝箱と商人</b><br>いらない装備は手荷物から分解。残したい装備は詳細の「☆ お気に入り」で保護できる。銀貨で武器や薬を買うか、装備中の武器を鍛造できる。エリートは毎分出現。倒すとレア宝箱、ときどき遺物も入っている。小地図の下で次のボスの弱点を確認できる。第一の鐘のあとに転職。</div></div><div class="listrow"><div><b>再挑戦</b><br>中ボスを倒した直後にチェックポイント。敗北したらそこから再開、または最初からやり直せる。第三の鐘を越えた冒険者は殿堂へ。</div></div></div>',button('武器の手引き','arsenal','','primary')+button('戻る','home','','quiet')));
+  show(panel('FIELD NOTES','森の歩き方','鐘は5分・10分・15分。ボス戦中は時計が止まる。最初の2体を倒すとチェックポイント。', '<div class="rows journal"><div class="listrow"><div><b>移動と攻撃</b><br>WASDで移動、マウスで照準、左クリックで攻撃。Spaceで回避、Fで調べる。Rで種族の固有技。<br>スマホは横持ち。左下をドラッグして移動、右下の攻撃をタップ（長押しで連打）。画面内でいちばん近い敵に自動で狙いを合わせる。敵の頭上の印が照準。近接は間合いまで近づいてから。右上のⅡで手帳を開く。<br>近接を当てると一瞬、受けるダメージが減る。</div></div><div class="listrow"><div><b>育て方</b><br>撃破で経験値を直接獲得。レベルごとに能力点＋3。手帳の「装備・能力」でまとめ振り。防具は宝箱や行商人から入手できる。Q/Eは覚えた技。種族の固有技は別枠。スマホは「固有」をタップ。</div></div><div class="listrow"><div><b>宝箱と商人</b><br>いらない装備は手荷物から分解。残したい装備は詳細の「☆ お気に入り」で保護できる。銀貨で武器や薬を買うか、装備中の武器を鍛造できる。店の武器と防具を銀貨で引き直せる。エリートは毎分出現。倒すとレア宝箱、ときどき遺物も入っている。小地図の下で次のボスの弱点を確認できる。第一の鐘のあとに転職。</div></div><div class="listrow"><div><b>再挑戦</b><br>中ボスを倒した直後にチェックポイント。敗北したらそこから再開、または最初からやり直せる。第三の鐘を越えた冒険者は殿堂へ。</div></div></div>',button('武器の手引き','arsenal','','primary')+button('戻る','home','','quiet')));
  }else if(screen==='arsenal'){
   show(arsenalPanel());
+ }else if(screen==='codex'){
+  show(codexPanel(codexKind,slotIcon));
  }else if(screen==='hall'){
   const h=hall();show(panel('HALL OF ECHOES','冒険者の殿堂','第三の鐘を越えた旅人の姿を、使った武器や能力とともに残す。',h.length?'<div class="scroller">'+h.map(v=>'<div class="listrow hall-entry"><div><b>'+safe(C.RACES[v.race][0]+' / '+(C.JOBS[v.job]?.[0]??'旅人'))+'</b><small>LV '+safe(v.lv)+' ・ '+safe(v.kills)+'体撃破 ・ '+safe(C.WEAPONS[v.item.k][0])+' '+safe(v.item.t)+'</small><small>'+safe(statline(v.stats))+'</small><small>'+v.slots.map(s=>safe(C.SKILLS[s]?.[0]||'―')).join(' / ')+'</small></div><small>'+timefmt(Number(v.seconds)||0)+'</small></div>').join('')+'</div>':'<p class="journal">まだ記録はない。最初の鐘を聞きにいこう。</p>',button('戻る','home','','quiet')));
  }else if(screen==='menu'){
@@ -133,7 +136,7 @@ function drawMenu(focus=false){
   show(panel('PAUSED','旅人の手帳','LV '+p.lv+' ・ '+C.RACES[p.race][0]+' ・ '+(C.JOBS[p.job]?.[0]||'無職')+' ・ 銀貨 '+p.gold,b+'</div>',button('旅に戻る','resume','','primary')+button('旅を中断','quit','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet'),'kit-panel'));
  }else if(screen==='trade'){
   const m=merchant,p=g.p,it=C.weapon(p),cap=(it.rarity||0)>=3,
-   armor=C.armorMarket(g,m).map(w=>'<div class="listrow"><div class="info"><b>'+C.ARMOR[w.k][0]+' ・ 段 '+w.t+'</b><small>'+C.ARMOR_SLOTS[C.ARMOR[w.k][1]]+' ・ '+modsText(w)+'</small></div><button class="btn mini" data-act="buyarmor" data-v="'+w.id+'" '+(p.gold<w.c||p.armory.length>=24?'disabled':'')+'>銀貨 '+w.c+'</button></div>').join('');show(panel('TRAVELLING SHOP','灰市の行商人','手持ちの銀貨 '+p.gold+'。不要な武器は「手荷物」で分解できる。','<div class="rows">'+(C.market(g,m).map(w=>{const heal=w.k==='heal',v=C.WEAPONS[w.k],off=w.c>p.gold||(heal?p.hp>=C.maxHP(p):p.bag.length>=24);return '<div class="listrow"><div class="info"><b>'+(heal?'苔の薬湯':v[0]+' '+w.t)+'</b><small>'+(heal?'HPを42回復。':elementTag(weaponElement(w))+' ・ 適性 '+C.STAT[v[2]]+' ・ '+v[8])+'</small></div><button class="btn mini" data-act="buy" data-v="'+w.id+'" '+(off?'disabled':'')+'>銀貨 '+w.c+'</button></div>';}).join('')||'<p class="journal">品切れです。次の鐘のあとに品が補充される。</p>')+armor+'</div><div class="gear-detail"><h3>鍛造：'+C.WEAPONS[it.k][0]+'</h3><p class="journal">'+(cap?'この武器は最高のレア度です。':'レア度を一段上げる。特殊効果がなければひとつ付く。')+'</p><button class="btn mini" data-act="temper" '+(cap||p.gold<C.temperCost(it)?'disabled':'')+'>鍛造　銀貨 '+C.temperCost(it)+'</button></div>',button('戻る','resume','','primary')+button('手荷物','openbag','','quiet')));
+   armor=C.armorMarket(g,m).map(w=>'<div class="listrow"><div class="info"><b>'+C.ARMOR[w.k][0]+' ・ 段 '+w.t+'</b><small>'+C.ARMOR_SLOTS[C.ARMOR[w.k][1]]+' ・ '+modsText(w)+'</small></div><button class="btn mini" data-act="buyarmor" data-v="'+w.id+'" '+(p.gold<w.c||p.armory.length>=24?'disabled':'')+'>銀貨 '+w.c+'</button></div>').join('');show(panel('TRAVELLING SHOP','灰市の行商人','手持ちの銀貨 '+p.gold+'。不要な装備は「手荷物」で分解できる。','<div class="listrow"><div class="info"><b>品揃えを入れ替える</b><small>武器と防具を更新。薬湯は補充されない。</small></div><button class="btn mini" data-act="rerollshop" '+(p.gold<C.shopRerollCost(g,m)?'disabled':'')+'>入れ替え　銀貨 '+C.shopRerollCost(g,m)+'</button></div><div class="rows">'+(C.market(g,m).map(w=>{const heal=w.k==='heal',v=C.WEAPONS[w.k],off=w.c>p.gold||(heal?p.hp>=C.maxHP(p):p.bag.length>=24);return '<div class="listrow"><div class="info"><b>'+(heal?'苔の薬湯':v[0]+' '+w.t)+'</b><small>'+(heal?'HPを42回復。':elementTag(weaponElement(w))+' ・ 適性 '+C.STAT[v[2]]+' ・ '+v[8])+'</small></div><button class="btn mini" data-act="buy" data-v="'+w.id+'" '+(off?'disabled':'')+'>銀貨 '+w.c+'</button></div>';}).join('')||'<p class="journal">品切れです。次の鐘のあとに品が補充される。</p>')+armor+'</div><div class="gear-detail"><h3>鍛造：'+C.WEAPONS[it.k][0]+'</h3><p class="journal">'+(cap?'この武器は最高のレア度です。':'レア度を一段上げる。特殊効果がなければひとつ付く。')+'</p><button class="btn mini" data-act="temper" '+(cap||p.gold<C.temperCost(it)?'disabled':'')+'>鍛造　銀貨 '+C.temperCost(it)+'</button></div>',button('戻る','resume','','primary')+button('手荷物','openbag','','quiet')));
  }else if(screen==='choose'){
   const menu=g.pending[0],isJob=menu?.kind==='job',isRelic=menu?.kind==='relic',cat=C.WEAPONS[C.weapon(g.p).k][1],amount=12+(menu?.rerolls||0)*8;
   const opts='<div class="cards choice-solo">'+C.options(g).map(k=>{
@@ -160,9 +163,13 @@ function act(k,v){let p=g?.p;
  if(k==='abandon'){discardCheckpoint();g=null;change('home');}
  if(k==='load'){const o=savedCheckpoint();if(o){const s=C.newRun(o.race,C.weapon(o.p).k,o.seed);s.saved=o;g=C.retry(s);view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;change('play');}}
  if(k==='start'||k==='restart'){g=null;change('race');}
- if(k==='hall'||k==='help'||k==='arsenal'||k==='menu'||k==='quit')change(k);
+ if(k==='hall'||k==='help'||k==='arsenal'||k==='codex'||k==='menu'||k==='quit')change(k);
  if(k==='resume')change('play');
  if(k==='previewrace'&&C.RACES[v]){previewRace=v;drawMenu();if(!usedTouch)ov.querySelector('[data-act=previewrace][aria-pressed=true]')?.focus({preventScroll:true});}
+ if(k==='codextab'&&screen==='codex'&&['relics','weapons','armor','mobs','elites','bosses'].includes(v)){
+  if(codexKind===v)return;codexKind=v;drawMenu();
+  if(!usedTouch)ov.querySelector('[data-act="codextab"][aria-pressed="true"]')?.focus({preventScroll:true});
+ }
  if(k==='armtab'&&CAT[+v]){arsenalKind=+v;drawMenu();const a=ov.querySelector('.arm-list');if(a)a.scrollTop=0;if(!usedTouch)ov.querySelector('[data-act=armtab][aria-selected=true]')?.focus({preventScroll:true});}
  if(k==='race'&&C.RACES[v]){race=v;seed=makeSeed();cards=C.starters(seed);change('starter');}
  if(k==='weapon'&&cards.includes(v)){g=C.newRun(race,v,seed);bagPick='';view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;merchant=null;change('play');sound('bell');}
@@ -201,6 +208,7 @@ function act(k,v){let p=g?.p;
   if(k==='unequiparmor')ok=C.removeArmor(g,v);
   if(ok){if(k!=='equiparmor')bagPick='';drawMenu();if(!usedTouch)ov.querySelector('[data-act="inspect"][aria-pressed="true"]')?.focus({preventScroll:true});sound('soft');}
  }
+ if(k==='rerollshop'&&screen==='trade'&&C.rerollShop(g,merchant)){drawMenu();if(!usedTouch)ov.querySelector('[data-act="rerollshop"]:not(:disabled)')?.focus({preventScroll:true});sound('soft');}
  if(k==='buyarmor'&&C.buyArmor(g,merchant,v)){drawMenu();sound('loot');}
  if(k==='reroll'&&C.rerollJob(g))drawMenu(true);
  if(k==='temper'&&C.temper(g,merchant)){drawMenu();sound('loot');}
@@ -219,7 +227,7 @@ ov.addEventListener('contextmenu',e=>{
 });
 ov.addEventListener('change',e=>{if(e.target.matches('select[data-slot]')){const i=+e.target.dataset.slot;C.slot(g,i,e.target.value||null);drawMenu();ov.querySelector('select[data-slot="'+i+'"]')?.focus({preventScroll:true});}});
 bind('pause',()=>{if(screen==='play'){tab='kit';change('menu');}});
-function esc(){if(screen==='play'){tab='kit';change('menu');}else if(screen==='menu'||screen==='trade')change('play');else if(screen==='quit')change('menu');else if(screen==='starter')change('race');else if(screen==='arsenal')change('help');else if(['race','help','hall'].includes(screen))change('home');}
+function esc(){if(screen==='play'){tab='kit';change('menu');}else if(screen==='menu'||screen==='trade')change('play');else if(screen==='quit')change('menu');else if(screen==='starter')change('race');else if(screen==='arsenal')change('help');else if(['race','help','hall','codex'].includes(screen))change('home');}
 const intKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyF','KeyE','KeyQ','KeyR','Space','Escape'];
 addEventListener('keydown',e=>{if(!intKeys.includes(e.code))return;if(screen==='play'||e.code==='Escape')e.preventDefault();if(rotateBlocked&&e.code!=='Escape')return;if(e.code==='Escape'){if(!e.repeat)esc();return;}if(screen!=='play')return;audioReady();keys.add(e.code);if(!e.repeat){edge.add(e.code);if(e.code==='KeyF')currentShop();}});
 addEventListener('keyup',e=>keys.delete(e.code));
@@ -294,7 +302,7 @@ function hud(dt){const p=g.p;
  cached('relicStrip',p.relics.map(k=>'<span class="relic-badge" title="'+C.RELICS[k][0]+'">'+C.RELICS[k][2]+'</span>').join(''));
  el('waveTag').hidden=!(screen==='play'&&g.waveCue>0);if(g.waveCue>0)el('waveTag').textContent=g.entities.some(e=>(e.elite||e.k==='elite')&&!e.dead)?'強敵が接近':'群れが接近';
  el('bossArenaNote').hidden=!g.arena;el('bossArenaNote').textContent='鐘の結界内で戦う';
- const  boss=g.entities.find(e=>e.boss&&!e.dead);el('identity').textContent='LV '+p.lv+'  ·  '+(C.JOBS[p.job]?.[0]||C.RACES[p.race][0]);el('pfp').textContent=ancestry(p.race).mark;el('hpFill').parentElement.classList.toggle('braced',p.brace>0);el('hpFill').style.width=(p.hp/C.maxHP(p)*100)+'%';el('hpValue').textContent=Math.ceil(p.hp)+' / '+C.maxHP(p);el('xpFill').style.width=(p.xp/C.xpNeed(p.lv)*100)+'%';el('gold').textContent=p.gold;el('points').textContent=p.points?'能力点 '+p.points+(usedTouch?'':'  ·  Esc'):'';
+ const  boss=g.entities.find(e=>e.boss&&!e.dead);el('identity').textContent='LV '+p.lv+'  ·  '+(C.JOBS[p.job]?.[0]||C.RACES[p.race][0]);el('pfp').textContent=ancestry(p.race).mark;el('hpFill').parentElement.classList.toggle('braced',p.brace>0);el('hpFill').style.width=(p.hp/C.maxHP(p)*100)+'%';el('hpValue').textContent=Math.ceil(p.hp)+' / '+C.maxHP(p);const xp=el('xpFill'),need=C.xpNeed(p.lv);xp.style.width=(p.xp/need*100)+'%';xp.parentElement.setAttribute('aria-valuemax',need);xp.parentElement.setAttribute('aria-valuenow',Math.floor(p.xp));el('gold').textContent=p.gold;el('points').textContent=p.points?'能力点 '+p.points+(usedTouch?'':'  ·  Esc'):'';
  const next=C.nextBoss?.(g),bellAt=(C.BELL_TIMES??[300,600,900])[g.phase]??900;
  el('clock').textContent=boss?'BOSS':timefmt(bellAt-g.t);
  el('phaseLabel').textContent=boss?'鐘が鳴った':'次の鐘 '+(g.phase+1)+' / 3';
@@ -317,7 +325,7 @@ function hud(dt){const p=g.p;
  touchButtons.roll.classList.toggle('cool',p.rollCd>0);
  el('prompt').textContent=n?(usedTouch?'調べる：':'F  ·  ')+(n.kind==='shop'?'行商人':n.rare?'レア宝箱を開ける':'宝箱を開ける'):g.t<9?'小地図の◇は宝箱':g.t<20&&!usedTouch?'Qで最初の技  ·  Rで種族の固有技':'';
  cached('feed',g.feed.map(o=>'<div>'+safe(o.s)+'</div>').join(''));
- const it=C.weapon(p);cached('loadout',[[usedTouch?'攻撃':'左クリック',C.WEAPONS[it.k][0]+' '+it.t,0],...(usedTouch?[]:[['R',returnReady?'印へ帰還':innate.active,racialCd]]),...p.slots.map((s,i)=>[[ 'Q','E','常時'][i],C.SKILLS[s]?.[0]||'―',i<2?p.skillCd[i]:0])].map(([a,b,c])=>'<div class="slot'+(c>0?' cool':'')+'"><b>'+a+(c>0?' '+Math.ceil(c)+'s':'')+'</b><span>'+b+'</span></div>').join(''));
+ const it=C.weapon(p);cached('loadout',usedTouch?'':[['左クリック',C.WEAPONS[it.k][0]+' '+it.t,0],['R',returnReady?'印へ帰還':innate.active,racialCd],...p.slots.map((s,i)=>[[ 'Q','E','常時'][i],C.SKILLS[s]?.[0]||'―',i<2?p.skillCd[i]:0])].map(([a,b,c])=>'<div class="slot'+(c>0?' cool':'')+'"><b>'+a+(c>0?' '+Math.ceil(c)+'s':'')+'</b><span>'+b+'</span></div>').join(''));
  mapEvery-=dt;if(mapEvery>0)return;mapEvery=.14;map.clearRect(0,0,144,105);map.fillStyle='#20202c';map.fillRect(0,0,144,105);
  const mark=(o,co,size,kind)=>{let x=5+o.x/C.WORLD.w*134,y=5+o.y/C.WORLD.h*95;map.beginPath();if(kind==='tri'){map.moveTo(x,y-size);map.lineTo(x+size,y+size);map.lineTo(x-size,y+size);map.closePath();}else if(kind==='diamond'){map.moveTo(x,y-size);map.lineTo(x+size,y);map.lineTo(x,y+size);map.lineTo(x-size,y);map.closePath();}else map.arc(x,y,size,0,Math.PI*2);map.fillStyle=co;map.fill();};
  for(const b of [...g.boxes,...g.drops])if(!b.open)mark(b,b.rare?'#b9a4f2':'#c7a46e',b.rare?3.3:2.2,'diamond');for(const m of g.merchants)mark(m,'#9ecbd1',3,'tri');if(boss)mark(boss,'#f38586',4,'diamond');mark(p,'#fff0cc',3.3);

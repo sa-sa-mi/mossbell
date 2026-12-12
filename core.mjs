@@ -104,24 +104,63 @@ export const SKILLS={
 export const BELL_TIMES=[300,600,900];
 export const BOSSES=[['根門の番犬','stag',1920,BELL_TIMES[0],32,'#e8b67c'],['空洞の鐘守','witch',3520,BELL_TIMES[1],36,'#c5a0d5'],['宵の鐘喰い','king',5370,BELL_TIMES[2],45,'#ed9a75']];
 export const ELITE_INTERVAL=60;
+const MOBS={
+ mite:['棘腹のダニ',26,14,94,18,'neutral','小柄な近接型。群れに囲まれる前にさばく。'],
+ wisp:['迷い灯',24,11,133,14,'holy','素早く近づき、接触で神聖ダメージ。'],
+ brute:['苔むした大腕',95,21,64,29,'neutral','鈍足だが頑丈。接触ダメージが高い。'],
+ spitter:['呪い吐き',59,15,78,21,'curse','距離を取りながら呪い弾を放つ。'],
+ ram:['猪突の獣',99,20,78,24,'neutral','予告した一直線に突進する。横へ避けよう。'],
+ guard:['木盾の番兵',117,20,65,24,'neutral','正面からの軽い攻撃を防ぐ。横や背後、重い一撃が有効。'],
+ pack:['群れの狩り手',44,14,114,20,'neutral','仲間と並んで進み、側面を取ろうとする。'],
+ embercap:['焔傘キノコ',66,15,74,22,'fire','足元に火の胞子を撒く。円の外に出てから反撃。','water','fire'],
+ rimebat:['氷針コウモリ',50,14,114,18,'ice','距離を保って3方向に氷針を放つ。射線の間が安全。','fire','ice'],
+ stormroot:['雷根の道標',81,17,67,22,'thunder','狙った位置に雷を2回落とす。円が見えたら移動を続けよう。','ice','thunder'],
+ bogcrab:['沼刃ガニ',90,17,92,22,'water','身を低くして短い水属性の突進。避けると大きな隙。','thunder','water']
+};
 export const ELITES={
- elite:{name:'獣鐘の巡礼',hp:296,r:29,v:95,d:29,element:'fire'},
- eliteWard:{name:'灰盾の看守',hp:386,r:31,v:68,d:32,element:'neutral'},
- eliteMoth:{name:'燐羽の呪蛾',hp:228,r:24,v:99,d:21,element:'curse'}
+ elite:{name:'獣鐘の巡礼',hp:380,r:29,v:100,d:32,element:'fire',weak:'water',resist:'fire',behavior:'炎の突進と足元の火柱を交互に使う。横へ抜けて、次の予告まで攻めよう。'},
+ eliteWard:{name:'灰盾の看守',hp:480,r:31,v:76,d:35,element:'neutral',behavior:'正面を盾で守る。広い叩きつけや突進の直後は盾が下がる。'},
+ eliteMoth:{name:'燐羽の呪蛾',hp:310,r:24,v:106,d:25,element:'curse',weak:'holy',resist:'curse',behavior:'回り込みながら扇状の呪い弾と足元への呪印を使う。'},
+ eliteBell:{name:'木霊の電鐘',hp:370,r:28,v:82,d:29,element:'thunder',weak:'ice',resist:'thunder',behavior:'十字の雷弾を鳴らし、雷根の道標を呼ぶ。先に雷根を落とせば逃げ場が増える。'},
+ eliteCrab:{name:'深沼の泡殻',hp:450,r:32,v:81,d:33,element:'water',weak:'thunder',resist:'water',behavior:'三方向の水弾と重い水圧の叩きつけを使う。予告円から早めに離れよう。'}
 };
 const BOSS_ELEMENT={
  stag:['fire','water','fire'],witch:['thunder','ice','thunder'],king:['curse','holy','curse'],
- aureole:['holy','curse','holy'],leviathan:['water','thunder','water'],glacier:['ice','fire','ice']
+ aureole:['holy','curse','holy'],leviathan:['water','thunder','water'],glacier:['ice','fire','ice'],
+ kiln:['fire','water','fire'],thorn:['curse','holy','curse'],eclipse:['holy','curse','holy']
 };
 const BOSS_VARIANTS=[
- ['暁冠の司祭','aureole',2130,0,33,'#d5bd83'],
- ['瀬鳴りの水竜','leviathan',3820,0,40,'#70b4b8'],
- ['冬睡の番人','glacier',5720,0,47,'#8ebccf']
+ ['暁冠の司祭','aureole',2130,300,33,'#d5bd83'],
+ ['瀬鳴りの水竜','leviathan',3820,600,40,'#70b4b8'],
+ ['冬睡の番人','glacier',5720,900,47,'#8ebccf']
 ];
+const BOSS_NEW=[
+ ['灼窯の甲虫','kiln',2290,300,38,'#c38566'],
+ ['黒茨の女王','thorn',4020,600,41,'#ae7fa2'],
+ ['蝕陽の執行者','eclipse',6050,900,47,'#ceb790']
+];
+const BOSS_GUIDE={
+ stag:'突進後が攻め時。離れすぎると与えるダメージが落ちる。',
+ witch:'雷の狙撃、全方位の弾、突進を使い分ける。足元の円を見よう。',
+ king:'呪いの弾幕から追撃の突進につなぐ。広い予告円も巻き込む。',
+ aureole:'聖なる扇弾と複数の聖域を置いて退路を絞る。',
+ leviathan:'流速の違う水弾と複数の水たまり。弾の間を抜けよう。',
+ glacier:'十字型の氷原と氷針の扇弾。左右に逃げる前に円の配置を読む。',
+ kiln:'火口を放射状に刻み、火炎弾と長い直線突進で追い詰める。',
+ thorn:'少し遅れて弾ける茨の輪と細い呪いの扇弾で進路を塞ぐ。',
+ eclipse:'中心から広がる光輪と直線の聖光。間隔の異なる2連弾幕に注意。'
+};
+export const ENEMY_GUIDE=Object.fromEntries([
+ ...Object.entries(MOBS).map(([k,[name,,,,,element,behavior,weak,resist]])=>[k,{name,element,weak,resist,kind:'normal',behavior}]),
+ ...Object.entries(ELITES).map(([k,{name,element,weak,resist,behavior}])=>[k,{name,element,weak,resist,kind:'elite',behavior}]),
+ ...[...BOSSES,...BOSS_VARIANTS,...BOSS_NEW].map(([name,k,,time])=>{
+  const [element,weak,resist]=BOSS_ELEMENT[k];return [k,{name,element,weak,resist,kind:'boss',bell:BELL_TIMES.indexOf(time)+1,behavior:BOSS_GUIDE[k]+' 戦闘中に眷属を呼ぶ。'}];
+ })
+]);
 function bossFor(g,phase=g.phase){
- const n=(Math.imul((g.seed||1)^(phase+1)*2654435761,0x45d9f3b)>>>0);
- const variant=((n^(n>>>16))&1)?BOSS_VARIANTS[phase]:BOSSES[phase];
- return variant;
+ const n=Math.imul((g.seed||1)^(phase+1)*2654435761,0x45d9f3b)>>>0;
+ if((n>>>7)%3===0)return BOSS_NEW[phase];
+ return ((n^(n>>>16))&1)?BOSS_VARIANTS[phase]:BOSSES[phase];
 }
 export function nextBoss(g){
  const phase=g?.phase||0, row=bossFor(g||{},phase);if(!row)return null;
@@ -182,12 +221,13 @@ const ALL_BODIES={
  spitter:[[1,-13,13,13],[4,-25,11,9]],ram:[[-7,-14,16,14],[15,-10,11,8]],
  guard:[[0,-12,14,13],[1,-27,13,11],[12,-14,12,12]],pack:[[-6,-10,17,10],[13,-14,11,10]],
  elite:[[1,-13,17,15],[1,-23,14,10]],eliteWard:[[0,-18,20,17],[0,-34,12,9],[12,-16,11,13]],eliteMoth:[[0,-17,12,16],[-15,-21,10,14],[15,-21,10,14]],aureole:[[0,-17,16,19],[0,-35,11,10]],leviathan:[[-2,-13,20,12],[12,-23,15,11]],glacier:[[0,-16,18,16],[1,-34,15,13]],stag:[[-4,-13,15,13],[13,-14,11,11]],
+ embercap:[[0,-20,19,11],[0,-10,8,10]],rimebat:[[0,-17,11,13],[-15,-19,9,8],[15,-19,9,8]],stormroot:[[0,-19,14,18]],bogcrab:[[0,-10,15,10],[15,-9,9,8]],eliteBell:[[0,-26,16,16],[0,-13,17,13]],eliteCrab:[[0,-12,18,14],[18,-14,11,11]],kiln:[[0,-14,24,15],[13,-22,10,11]],thorn:[[0,-16,15,18],[0,-35,13,12]],eclipse:[[0,-16,19,18],[0,-35,14,11]],
  witch:[[2,-17,18,19],[2,-33,14,12]],king:[[0,-14,20,16],[0,-30,16,13]]
 };
 const bodyShape=e=>ALL_BODIES[e.k]||ALL_BODIES.mite;
 export const enemyScale=e=>e.r/(e.k==='wisp'?12:16);
 export const enemyBeat=e=>Math.sin((e.age||0)*(e.k==='pack'?16:10)+(e.seed||0)*7);
-export function enemyBob(e){const step=enemyBeat(e);return (e.k==='wisp'||e.k==='eliteMoth')?step*4:e.dash>0?step*.55:-Math.abs(step)*1.25;}
+export function enemyBob(e){const step=enemyBeat(e);return (e.k==='wisp'||e.k==='eliteMoth'||e.k==='rimebat')?step*4:e.dash>0?step*.55:-Math.abs(step)*1.25;}
 export function bodyAim(e){
  const [x,y]=bodyShape(e)[0];
  return {x:e.x+x*enemyScale(e)*(Math.cos(e.a||0)<0?-1:1),y:e.y+(y*enemyScale(e)+enemyBob(e)+SHOT_HEIGHT)/FLOOR_Y};
@@ -295,9 +335,9 @@ export function salvageArmor(g,i){
 }
 export function armorMarket(g,i){
  const m=g.merchants[i];if(!m)return [];
- const phase=Math.min(2,g.phase),part=PARTS[(i+phase)%PARTS.length],
+ const phase=Math.min(2,g.phase),turn=shopRound(g,i),part=PARTS[(i+phase+turn)%PARTS.length],
  list=keys(ARMOR).filter(k=>ARMOR[k][1]===part);
- const k=list[((g.seed>>>0)+i+phase)%list.length],id='gear-'+phase;
+ const k=list[((g.seed>>>0)+i+phase+Math.floor(turn/PARTS.length))%list.length],id='gear-'+phase+(turn?'-'+turn:'');
  return m.sold[id]?[]:[{k,t:phase+1,c:21+12*phase,id}];
 }
 export function buyArmor(g,i,id){
@@ -354,13 +394,25 @@ export function choose(g,k){const m=g.pending[0];if(!options(g).includes(k))retu
  if(!g.pending.length&&g.saveDue){g.saveDue=false;snapshot(g);}return true;}
 export function slot(g,i,k){const p=g.p;if(![0,1,2].includes(i)||(k&&(!p.known.includes(k)||SKILLS[k][1]!==+(i===2))))return false;if(k)for(let j=0;j<3;j++)if(j!==i&&p.slots[j]===k)p.slots[j]=null;p.slots[i]=k||null;p.hp=Math.min(maxHP(p),p.hp);return true;}
 export function salvage(g,i){const p=g.p;if(!canSalvage(p,'w:'+i))return false;const w=p.bag.splice(i,1)[0];if(i<p.equip)p.equip--;p.gold+=recycleValue(w);return true;}
+const shopRound=(g,i)=>g.merchants[i]?.restocks?.[g.phase]??0;
+export const shopRerollCost=(g,i)=>12+g.phase*6+shopRound(g,i)*6;
+export function rerollShop(g,i){
+ const p=g.p,m=g.merchants[i],cost=shopRerollCost(g,i);
+ if(!m||g.state!=='play'||g.arena||dist(p,m)>85||p.gold<cost)return false;
+ p.gold-=cost;(m.restocks??={})[g.phase]=shopRound(g,i)+1;
+ return true;
+}
 export function market(g,i){
- const m=g.merchants[i];if(!m)return [];const n=g.phase;
- const stock=starters((g.seed^(i+1)*153271^n*332391)>>>0).map((k,j)=>({k,t:n+2,id:n+'-'+j,c:27+13*n+3*j}));
+ const m=g.merchants[i];if(!m)return [];const n=g.phase,turn=shopRound(g,i),suffix=turn?'-r'+turn:'';
+ const stock=starters((g.seed^(i+1)*153271^n*332391)>>>0).map((first,j)=>{
+  const line=keys(WEAPONS).filter(k=>WEAPONS[k][1]===j&&weaponElement(k)==='neutral'),k=line[(line.indexOf(first)+turn)%line.length];
+  return {k,t:n+2,id:n+'-'+j+suffix,c:27+13*n+3*j};
+ });
  const weak=nextBoss(g)?.weak||'holy',variants=keys(WEAPONS).filter(k=>weaponElement(k)!=='neutral');
  const favored=variants.find(k=>weaponElement(k)===weak);
- const k=i%2===0?favored:variants[(i+n+(g.seed>>>0))%variants.length];
- if(k)stock.push({k,t:n+2,id:n+'-element',c:23+11*n,element:weaponElement(k)});
+ const first=i%2===0&&favored?variants.indexOf(favored):(i+n+(g.seed>>>0))%variants.length;
+ const k=variants[(first+turn)%variants.length];
+ if(k)stock.push({k,t:n+2,id:n+'-element'+suffix,c:23+11*n,element:weaponElement(k)});
  stock.push({k:'heal',id:n+'-h',c:16+n*5});return stock.filter(w=>!m.sold[w.id]);
 }
 export function buy(g,i,id){const p=g.p,m=g.merchants[i],w=market(g,i).find(q=>q.id===id);if(!m||dist(p,m)>85||!w||p.gold<w.c||(w.k!=='heal'&&p.bag.length>=24)||(w.k==='heal'&&p.hp>=maxHP(p)))return false;p.gold-=w.c;m.sold[id]=true;if(w.k==='heal')p.hp=Math.min(maxHP(p),p.hp+42);else p.bag.push({k:w.k,t:w.t,rarity:1,affix:pick(g,keys(AFFIX))});return true;}
@@ -382,7 +434,8 @@ export function retry(g){if(!g.saved)return null;const n=Object.assign(newRun(g.
 function fx(g,k,x,y,r,c,life=.35,extras={}){g.fx.push({k,x,y,r,c,life,max:life,...extras});}
 function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dead)return;
  const front=Math.abs(angle(Math.atan2(y-e.y,x-e.x),e.a))<.9;
- if((e.k==='guard'||e.k==='eliteWard')&&front&&!e.warn&&!e.slow&&k<44){d*=e.elite?.49:.27;k*=.3;e.blockFlash=.18;}
+ if((e.k==='guard'||e.k==='eliteWard')&&front&&!e.warn&&!e.slow&&!e.recover&&k<44){d*=e.elite?.49:.27;k*=.3;e.blockFlash=.18;}
+ if(e.k==='eliteWard'&&e.recover>0)d*=1.26;
  if(e.k==='stag'&&e.boss){if(e.recover>0)d*=1.32;else if(dist(e,g.p)>176)d*=.66;}
  d*=elementFactor(e,element)*ancestryDamage(g.p,element);
  if(execute&&!e.boss&&!e.elite){d=Math.max(d,e.hp);fx(g,'ring',e.x,e.y,Math.max(33,e.r*2),'#cf9de8',.42);}
@@ -394,7 +447,9 @@ function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dea
  }
  k=ancestryPush(g.p,k);const a=Math.atan2(e.y-y,e.x-x);e.x+=Math.cos(a)*k*(e.boss?.18:1);e.y+=Math.sin(a)*k*(e.boss?.18:1);fx(g,'text',e.x,e.y-17,0,elementColor(element),.6,{n:Math.round(d),element});
  if(e.hp<=0){
-  e.dead=true;g.kills++;
+  e.dead=true;
+  if(e.summoned){fx(g,'ring',e.x,e.y,e.r*2,elementColor(e.element),.33);return;}
+  g.kills++;
   if(g.p.race==='spore'&&!e.boss&&!e.elite){
    g.p.raceSpores=(g.p.raceSpores||0)+1;
    if(g.p.raceSpores%7===0)sporePulse(g,e.x,e.y,61,.5,11+g.p.lv*.52);
@@ -653,11 +708,12 @@ export function skill(g,i,a){const p=g.p,k=p.slots[i];if(![0,1].includes(i)||!k|
  if(k==='light'){const h=30+effective(p,2)*1.4,extra=Math.max(0,p.hp+h-maxHP(p));p.hp=Math.min(maxHP(p),p.hp+h);aoe(g,p.x,p.y,146,d*1.15+extra*2.6,19,0,'holy');fx(g,'ring',p.x,p.y,146,'#fff4a5',.6);}return true;}
 function spawn(g,boss=null,forced=null,point=null,group=0){const p=g.p,a=rng(g)*TAU,d=boss?218:365+rng(g)*125;let x=clamp(p.x+Math.cos(a)*d,25,WORLD.w-25),y=clamp(p.y+Math.sin(a)*d,25,WORLD.h-25);if(dist(p,{x,y})<220){x=clamp(p.x-Math.cos(a)*d,25,WORLD.w-25);y=clamp(p.y-Math.sin(a)*d,25,WORLD.h-25);}
  if(point){x=clamp(point.x,25,WORLD.w-25);y=clamp(point.y,25,WORLD.h-25);}
- const r=rng(g),k=boss?boss[1]:forced||(r<.10&&g.t>170?'guard':r<.23&&g.t>100?'ram':r<.36&&g.t>62?'spitter':r<.49&&g.t>33?'brute':r<.68?'wisp':'mite');
+ const r=rng(g),base=r<.10&&g.t>170?'guard':r<.23&&g.t>100?'ram':r<.36&&g.t>62?'spitter':r<.49&&g.t>33?'brute':r<.68?'wisp':'mite';
+ const k=boss?boss[1]:forced||(g.t>76&&r<.075?'embercap':g.t>128&&r>.69&&r<.76?'rimebat':g.t>224&&r>.76&&r<.84?'bogcrab':g.t>346&&r>.84&&r<.93?'stormroot':base);
  const elite=ELITES[k];
- const [hp,rad,v,dmg]=elite?[elite.hp,elite.r,elite.v,elite.d]:({mite:[26,14,94,18],wisp:[24,11,133,14],brute:[95,21,64,29],spitter:[59,15,78,21],ram:[99,20,78,24],guard:[117,20,65,24],pack:[44,14,114,20]})[k]||[0,boss[4],106,29];
- const [element,weak,resist]=BOSS_ELEMENT[k]||[({wisp:'holy',spitter:'curse'})[k]||elite?.element||'neutral'];
- const h=boss?Math.round(boss[2]*(1.12+g.phase*.04)):Math.round(hp*(1+g.t/(elite?625:490))),e={id:++g.seq,x,y,r:rad,k,boss:!!boss,hp:h,max:h,v:v*(1+g.t/7650),d:Math.round(dmg*(!boss&&g.t<105?.91:1+(!boss?g.phase*.08:0)))+Math.floor(g.t/82)+(boss?8+g.phase*6:0),a:0,age:0,phase:g.phase,cd:.8+rng(g),flash:0,slow:0,seed:rng(g),name:boss?.[0]||elite?.name,hue:boss?.[5],elite:!!elite,element,weak,resist,group};g.entities.push(e);return e;}
+ const [hp,rad,v,dmg]=boss?[0,boss[4],117,31]:elite?[elite.hp,elite.r,elite.v,elite.d]:MOBS[k].slice(1,5);
+ const {name,element,weak,resist}=ENEMY_GUIDE[k];
+ const h=boss?Math.round(boss[2]*(1.47+g.phase*.09)):Math.round(hp*(1+g.t/(elite?595:490))),e={id:++g.seq,x,y,r:rad,k,boss:!!boss,hp:h,max:h,v:v*(1+g.t/7650),d:Math.round(dmg*(!boss&&g.t<105?.91:1+(!boss?g.phase*.08:0)))+Math.floor(g.t/82)+(boss?8+g.phase*6:0),a:0,age:0,phase:g.phase,cd:.8+rng(g),flash:0,slow:0,seed:rng(g),name,hue:boss?.[5],elite:!!elite,element,weak,resist,group};g.entities.push(e);return e;}
 // First minutes stay readable; groups and faster reinforcement build through the three bells.
 export function waveProfile(t){
  const surge=t>=115&&t%120>=84&&t%120<108;
@@ -678,6 +734,35 @@ function limitArena(g,p,r=0){if(!g.arena)return;const d=dist(p,g.arena),m=g.aren
 export function encounter(g){if(g.phase>=3||g.entities.some(e=>e.boss&&!e.dead)||g.t+1e-6<BELL_TIMES[g.phase])return null;const p=g.p,r=g.phase===0?320:345;g.arena={x:clamp(p.x,r+22,WORLD.w-r-22),y:clamp(p.y,r+22,WORLD.h-r-22),r};limitArena(g,p,p.r);const e=spawn(g,bossFor(g));limitArena(g,e,e.r);for(const x of g.entities)if(!x.boss)x.dead=true;g.shots=[];g.hazards=[];g.sentry=null;note(g,'鐘が鳴った  ·  '+e.name);if(e.k==='stag')note(g,'番犬は遠くからの攻撃に強い。突進の直後が隙。');fx(g,'ring',g.p.x,g.p.y,223,'#efa369',.75);return e;}
 function finish(g,e){g.p.echoStrike=null;g.sentry=null;g.phase=e.phase+1;g.arena=null;g.traps=[];for(const other of g.entities)if(other!==e)other.dead=true;for(const s of g.shots)s.dead=true;g.hazards=[];g.p.hp=Math.min(maxHP(g.p),g.p.hp+Math.round(maxHP(g.p)*.28));g.p.gold+=9+4*g.phase;fx(g,'ring',e.x,e.y,183,'#ffd79a',.7);loot(g,{x:e.x,y:e.y,kind:'chest'},true);
  if(g.phase>=3){g.pending=[];g.state='won';return;}if(g.phase===1)g.pending.unshift({kind:'job'});else g.pending.push({kind:'skill'});g.saveDue=true;}
+function summoning(g,e,count){
+ const alive=g.entities.filter(x=>x.summoned===e.id&&!x.dead).length;
+ const room=Math.min(count,Math.max(0,(e.boss?5:2)-alive),Math.max(0,56-g.entities.length));
+ const portals=[],base=e.a;
+ for(let i=0;i<room;i++){
+  const flank=e.boss&&e.phase>0&&i>=2,anchor=flank?g.p:e;
+  const a=flank?base+(i%2?-.94:.94):base+(i-(room-1)/2)*1.20;
+  const d=flank?155:113,at={x:anchor.x+Math.cos(a)*d,y:anchor.y+Math.sin(a)*d};
+  limitArena(g,at,40);
+  if(dist(at,g.p)<88){at.x=anchor.x-Math.cos(a)*d;at.y=anchor.y-Math.sin(a)*d;limitArena(g,at,40);}
+  if(dist(at,g.p)<75){const z=g.arena?Math.atan2(g.p.y-g.arena.y,g.p.x-g.arena.x):base;at.x=g.p.x-Math.cos(z)*130;at.y=g.p.y-Math.sin(z)*130;}
+  at.x=clamp(at.x,28,WORLD.w-28);at.y=clamp(at.y,28,WORLD.h-28);limitArena(g,at,40);
+  portals.push(at);
+ }
+ return {k:'summon',x:e.x,y:e.y,r:105,t:.77,max:.77,a:base,portals};
+}
+function callAdds(g,e,w,kinds){
+ const room=Math.max(0,56-g.entities.length);
+ for(const [i,at] of w.portals.slice(0,room).entries()){
+  const add=spawn(g,null,kinds[i%kinds.length],at);
+  if(g.arena)limitArena(g,add,add.r);
+  add.summoned=e.id;add.recover=.85;add.cd=1.25+i*.48;add.d=Math.ceil(add.d*.81);
+  fx(g,'ring',add.x,add.y,add.r*2.1,elementColor(add.element),.81);
+ }
+ if(w.portals.length&&room)note(g,e.name+'が眷属を呼んだ');
+}
+const BOSS_ADDS={stag:['ram','embercap'],aureole:['wisp','guard'],kiln:['embercap','ram'],
+ witch:['stormroot','pack'],leviathan:['bogcrab','rimebat'],thorn:['spitter','guard'],
+ king:['spitter','ram'],glacier:['rimebat','guard'],eclipse:['wisp','stormroot']};
 function foeShot(g,e,a,v){const element=e.element||'neutral';shot(g,e.x,e.y,a,v,665,e.d,element==='neutral'?'#df9ab3':elementColor(element),{foe:true,element,r:e.boss?7:6});}
 function eliteTactics(g,e,dt,d){
  const p=g.p,kind=e.k;
@@ -689,6 +774,11 @@ function eliteTactics(g,e,dt,d){
    fx(g,'ring',e.x,e.y,172,'#e9ad82',.45);e.recover=.46;
   }else if(w.k==='ring'){
    g.hazards.push({x:w.x,y:w.y,r:w.r,t:.17,max:.17,d:e.d+5,element:e.element||ELITES[kind].element});e.recover=.24;
+  }else if(w.k==='summon'){
+   callAdds(g,e,w,['stormroot']);e.recover=.32;
+  }else if(w.arcs){
+   for(const q of w.arcs)foeShot(g,e,w.a+q,245);
+   e.recover=.26;
   }else if(w.k==='mothfan'){
    for(let i=-2;i<=2;i++)foeShot(g,e,w.a+i*.175,223+e.phase*16);
    e.recover=.20;
@@ -698,13 +788,15 @@ function eliteTactics(g,e,dt,d){
  if(e.dash>0){e.dash-=dt;const speed=391;
   e.x=clamp(e.x+Math.cos(e.da)*speed*dt,24,WORLD.w-24);e.y=clamp(e.y+Math.sin(e.da)*speed*dt,24,WORLD.h-24);
   if(dist(e,p)<e.r+p.r+3)incoming(g,e.d+11,e.element||ELITES[kind].element);
-  if(e.dash<=0)e.recover=.35;
+  if(e.dash<=0)e.recover=e.k==='eliteWard'?.57:.35;
   return true;
  }
  if(e.cd<=0){
   const i=e.cycle||0;let warn=null;
-  if(kind==='elite'&&d<390)warn={k:'rush',a:e.a,len:186,t:.57,max:.57};
-  if(kind==='eliteWard'&&d<178)warn={k:'slam',x:e.x,y:e.y,r:172,t:.86,max:.86};
+  if(kind==='elite'&&d<390)warn=i%3===2?{k:'ring',x:p.x,y:p.y,r:85,t:.66,max:.66}:{k:'rush',a:e.a,len:184,t:.57,max:.57};
+  if(kind==='eliteWard'&&d<335)warn=d<178?{k:'slam',x:e.x,y:e.y,r:172,t:.74,max:.74}:{k:'rush',a:e.a,len:184,t:.65,max:.65};
+  if(kind==='eliteBell'&&d<430)warn=i%3===1?summoning(g,e,2):{k:'static',a:e.a+i*.4,arcs:[0,TAU*.25,TAU*.5,TAU*.75],rayLen:230,t:.60,max:.60};
+  if(kind==='eliteCrab'&&d<330)warn=d>150||i%2===0?{k:'tide',a:e.a,arcs:[-.36,0,.36],rayLen:310,t:.65,max:.65}:{k:'slam',x:e.x,y:e.y,r:172,t:.78,max:.78};
   if(kind==='eliteMoth'&&d<400)warn=i%2?{k:'ring',x:p.x,y:p.y,r:74,t:.81,max:.81}:{k:'mothfan',a:e.a,len:360,width:16,t:.64,max:.64};
   if(warn){e.warn=warn;e.cd=(kind==='eliteWard'?2.72:2.45)-e.phase*.17;e.cycle=i+1;return true;}
  }
@@ -718,35 +810,46 @@ function eliteTactics(g,e,dt,d){
 const VARIANT_MOVES={
  aureole:['choir','rush','sanctuary'],
  leviathan:['undertow','delta','rush'],
- glacier:['crossfrost','shatter','rush']
+ glacier:['crossfrost','shatter','rush'],
+ kiln:['craters','rush','cinders'],
+ thorn:['thorns','needles','rush'],
+ eclipse:['halo','crosslight','rush']
 };
 function variantWarn(g,e,p){
  const seq=VARIANT_MOVES[e.k];if(!seq)return false;
  const k=seq[(e.cycle-1)%seq.length],a=e.a,fa=e.fury;
- const w={k,a,x:p.x,y:p.y,t:fa?.65:.86,max:fa?.65:.86};
+ const t=fa?.56:.73,w={k,a,x:p.x,y:p.y,t,max:t};
+ if(k==='rush')w.len=(fa?444:401)*.56;
  const spots=(n,len,origin)=>{
   const out=[];for(let i=0;i<n;i++)out.push({x:clamp(origin.x+Math.cos(a+(i-(n-1)/2)*.54)*len,23,WORLD.w-23),y:clamp(origin.y+Math.sin(a+(i-(n-1)/2)*.54)*len,23,WORLD.h-23)});
   return out;
  };
  if(k==='sanctuary')w.spots=[{x:p.x,y:p.y,r:105},{x:e.x,y:e.y,r:73}];
  if(k==='delta')w.spots=spots(fa?4:3,Math.min(240,dist(e,p)),e).map(q=>({...q,r:56}));
+ if(k==='craters')w.spots=[{x:p.x,y:p.y,r:57},...Array.from({length:4},(_,i)=>({x:p.x+Math.cos(a+i*TAU/4)*110,y:p.y+Math.sin(a+i*TAU/4)*110,r:45}))];
+ if(k==='thorns')w.spots=Array.from({length:6},(_,i)=>({x:p.x+Math.cos(a+i*TAU/6)*91,y:p.y+Math.sin(a+i*TAU/6)*91,r:46}));
+ if(k==='halo'){w.arcs=Array.from({length:12},(_,i)=>i*TAU/12);w.rayLen=200;}
+ if(k==='crosslight'){w.arcs=[0,TAU*.25,TAU*.50,TAU*.75];w.rayLen=260;}
+ if(k==='needles'){w.arcs=[-.31,-.16,0,.16,.31];w.rayLen=278;}
+ if(k==='cinders'){w.arcs=[-.90,-.58,-.29,0,.29,.58,.90];w.rayLen=155;}
  if(k==='crossfrost'){
   w.spots=[{x:p.x,y:p.y,r:52}];
   for(let i=0;i<4;i++){const q=i*TAU/4+a;w.spots.push({x:clamp(p.x+Math.cos(q)*97,23,WORLD.w-23),y:clamp(p.y+Math.sin(q)*97,23,WORLD.h-23),r:50});}
  }
  if(k==='choir'||k==='undertow'||k==='shatter'){w.arcs=k==='choir'?[-.60,-.30,0,.30,.60]:k==='undertow'?[-.92,-.46,0,.46,.92]:[-1.16,-.77,-.39,0,.39,.77,1.16];w.rayLen=k==='choir'?175:154;}
- e.warn=w;e.cd=(e.k==='glacier'?2.78:2.87)-(fa?.46:0);
+ e.warn=w;e.cd=(e.k==='glacier'?2.49:2.58)-(fa?.40:0);
  return true;
 }
 function variantFire(g,e,w){
  if(w.spots){
-  for(const q of w.spots)g.hazards.push({...q,t:.34,max:.34,d:e.d+5,element:e.element});
+  for(const q of w.spots){const t=w.k==='storm'?(q.delay||.07):w.k==='thorns'?.30:.17;g.hazards.push({...q,t,max:t,d:e.d+(e.boss||e.elite?5:0),element:e.element});}
   if(e.k==='leviathan'){for(const q of [-.31,.31])foeShot(g,e,w.a+q,190);}
   if(e.k==='glacier'){e.recover=.40;}
   return true;
  }
  if(w.arcs){
   for(const q of w.arcs)foeShot(g,e,w.a+q,w.k==='undertow'?186-Math.abs(q)*42:w.k==='shatter'?216+Math.abs(q)*35:219);
+  if(w.k==='halo')for(const q of w.arcs)foeShot(g,e,w.a+q+TAU/24,145);
   if(w.k==='shatter'&&e.fury)for(const q of [-1.7,1.7])foeShot(g,e,w.a+q,180);
   return true;
  }
@@ -755,12 +858,25 @@ function variantFire(g,e,w){
 function foe(g,e,dt){const p=g.p;e.age+=dt;e.cd-=dt;e.flash=Math.max(0,e.flash-dt);e.slow=Math.max(0,e.slow-dt);e.recover=Math.max(0,(e.recover||0)-dt);e.blockFlash=Math.max(0,(e.blockFlash||0)-dt);e.a=Math.atan2(p.y-e.y,p.x-e.x);const d=dist(e,p);
  if(e.recover>0)return;
  if(e.elite&&eliteTactics(g,e,dt,d))return;
- if(e.warn){const w=e.warn;w.t-=dt;if(w.t<=0){if(variantFire(g,e,w)){e.warn=null;return;}if(w.k==='rush'){e.dash=e.boss?.56:.45;e.da=w.a;}if(w.k==='burst'){const rays=e.fury?14:12;for(let i=0;i<rays;i++)foeShot(g,e,w.a+i*TAU/rays,172+e.phase*18+(e.fury?10:0));}if(w.k==='ring'){g.hazards.push({x:w.x,y:w.y,r:99+12*e.phase,t:.65,max:.65,d:e.d+6,element:e.element});for(let i=-1;i<2;i++)foeShot(g,e,w.a+i*.22,236);}if(w.k==='spit')foeShot(g,e,w.a,181);e.warn=null;}return;}
- if(e.dash>0){e.dash-=dt;const speed=e.fury?444:e.boss||e.k==='elite'?401:e.k==='ram'?332:280;e.x=clamp(e.x+Math.cos(e.da)*speed*dt,24,WORLD.w-24);e.y=clamp(e.y+Math.sin(e.da)*speed*dt,24,WORLD.h-24);if(dist(e,p)<e.r+p.r+4)incoming(g,e.d+13,e.element);if(e.dash<=0&&(e.k==='stag'||e.k==='aureole'||e.k==='glacier'))e.recover=e.k==='aureole'?.8:.69;return;}
- if(e.boss&&e.cd<=0&&d<530){e.cycle=(e.cycle||0)+1;if(e.boss&&variantWarn(g,e,p))return;const k=d>230&&e.cycle%2?'rush':e.phase===0?['rush','burst','rush','ring'][e.cycle%4]:e.phase===1?['ring','burst','rush'][e.cycle%3]:['rush','ring','burst'][e.cycle%3];e.warn={k,a:e.a,x:p.x,y:p.y,t:.74,max:.74};e.cd=2.65-e.phase*.25-(e.fury?.34:0);return;}
+ if(e.warn){const w=e.warn;w.t-=dt;if(w.t<=0){if(w.k==='summon'){callAdds(g,e,w,BOSS_ADDS[e.k]);e.warn=null;return;}if(variantFire(g,e,w)){e.warn=null;return;}if(w.k==='rush'){e.dash=e.boss?.56:.45;e.da=w.a;}if(w.k==='burst'){const rays=e.fury?14:12;for(let i=0;i<rays;i++)foeShot(g,e,w.a+i*TAU/rays,172+e.phase*18+(e.fury?10:0));}if(w.k==='ring'){g.hazards.push({x:w.x,y:w.y,r:99+12*e.phase,t:.65,max:.65,d:e.d+6,element:e.element});for(let i=-1;i<2;i++)foeShot(g,e,w.a+i*.22,236);}if(w.k==='spit')foeShot(g,e,w.a,181);e.warn=null;}return;}
+ if(e.dash>0){e.dash-=dt;const speed=e.fury?444:e.boss||e.k==='elite'?401:e.k==='ram'?332:280;e.x=clamp(e.x+Math.cos(e.da)*speed*dt,24,WORLD.w-24);e.y=clamp(e.y+Math.sin(e.da)*speed*dt,24,WORLD.h-24);if(dist(e,p)<e.r+p.r+4)incoming(g,e.d+13,e.element);if(e.dash<=0&&(e.boss||e.k==='bogcrab'))e.recover=e.boss?.59:.45;return;}
+ if(e.boss&&e.cd<=0&&e.hp>0&&e.hp/e.max<=[.76,.43,.18][e.addPhase||0]&&(e.phase>0||(e.addPhase||0)<2)){
+  e.addPhase=(e.addPhase||0)+1;e.warn=summoning(g,e,2+e.phase+(e.fury?1:0));e.cd=1.48;return;
+ }
+ if(e.boss&&e.cd<=0){e.cycle=(e.cycle||0)+1;if(e.boss&&variantWarn(g,e,p))return;const k=d>230&&e.cycle%2?'rush':e.phase===0?['rush','burst','rush','ring'][e.cycle%4]:e.phase===1?['ring','burst','rush'][e.cycle%3]:['rush','ring','burst'][e.cycle%3];e.warn={k,a:e.a,x:p.x,y:p.y,t:.74,max:.74};e.cd=2.39-e.phase*.19-(e.fury?.30:0);return;}
+ if(e.cd<=0&&d<340){
+  const a=e.a,t=e.k==='embercap'?.65:.58;
+  if(e.k==='embercap'||e.k==='stormroot'){
+   const spots=[{x:p.x,y:p.y,r:e.k==='embercap'?63:48}];
+   if(e.k==='stormroot')spots.push({x:p.x+Math.cos(a)*72,y:p.y+Math.sin(a)*72,r:46,delay:.30});
+   e.warn={k:e.k==='stormroot'?'storm':'ember',t,max:t,a,spots};e.cd=3.8;return;
+  }
+  if(e.k==='rimebat'){e.warn={k:'icefan',a,arcs:[-.29,0,.29],rayLen:185,t,max:t};e.cd=3.2;return;}
+  if(e.k==='bogcrab'&&d<215){e.warn={k:'rush',a,len:126,t,max:t};e.cd=3.4;return;}
+ }
  if((e.k==='ram'||e.k==='guard')&&e.cd<=0&&d<(e.k==='ram'?275:112)){e.warn={k:'rush',a:e.a,x:p.x,y:p.y,t:.80,max:.80};e.cd=e.k==='ram'?3.4:3.0;return;}
  if(e.k==='spitter'&&e.cd<=0&&d<342){e.warn={k:'spit',a:e.a,t:.49,max:.49};e.cd=3.25;return;}
- let go=d>e.r+p.r+3?1:0;if(e.k==='leviathan'&&d<200)go=d<142?-.45:.17;if(e.k==='spitter'&&d<245)go=d<155?-.45:0;if(e.k==='pack'&&e.group){const leader=g.entities.find(a=>a.id===e.group&&!a.dead);if(leader&&leader!==e&&d>110){const flank=(e.id%2?1:-1),a=Math.atan2(p.y-leader.y,p.x-leader.x),x=leader.x-Math.cos(a)*20+Math.sin(a)*flank*55,y=leader.y-Math.sin(a)*20-Math.cos(a)*flank*55;e.a=Math.atan2(y-e.y,x-e.x);go=Math.hypot(y-e.y,x-e.x)>14?1.09:.64;}}
+ let go=d>e.r+p.r+3?1:0;if(e.k==='leviathan'&&d<200)go=d<142?-.45:.17;if((e.k==='spitter'||e.k==='rimebat')&&d<245)go=d<155?-.45:0;if(e.k==='pack'&&e.group){const leader=g.entities.find(a=>a.id===e.group&&!a.dead);if(leader&&leader!==e&&d>110){const flank=(e.id%2?1:-1),a=Math.atan2(p.y-leader.y,p.x-leader.x),x=leader.x-Math.cos(a)*20+Math.sin(a)*flank*55,y=leader.y-Math.sin(a)*20-Math.cos(a)*flank*55;e.a=Math.atan2(y-e.y,x-e.x);go=Math.hypot(y-e.y,x-e.x)>14?1.09:.64;}}
  const v=e.v*(e.slow?.43:1)*go;e.x=clamp(e.x+Math.cos(e.a)*v*dt,19,WORLD.w-19);e.y=clamp(e.y+Math.sin(e.a)*v*dt,19,WORLD.h-19);if(d<e.r+p.r+2)incoming(g,e.d,e.element);}
 // Reject diagonal misses cheaply before doing exact collision math. Keep
 // pair order and the original displacement for deterministic replay.
@@ -821,7 +937,7 @@ export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;con
   }
  }
  tickSentry(g,dt);
- for(const e of g.entities)if(!e.dead){foe(g,e,dt);if(e.boss)limitArena(g,e,e.r);}
+ for(const e of g.entities)if(!e.dead){foe(g,e,dt);if(g.arena)limitArena(g,e,e.r);}
  if(g.state!=='play')return;
  separateCrowd(g.entities);
  for(const s of [...g.shots]){
