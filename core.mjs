@@ -453,12 +453,18 @@ export function retry(g){if(!g.saved)return null;const n=Object.assign(newRun(g.
 function fx(g,k,x,y,r,c,life=.35,extras={}){g.fx.push({k,x,y,r,c,life,max:life,...extras});}
 function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dead)return;
  const front=Math.abs(angle(Math.atan2(y-e.y,x-e.x),e.a))<.9;
- if((e.k==='guard'||e.k==='eliteWard')&&front&&!e.warn&&!e.slow&&!e.recover&&k<44){d*=e.elite?.49:.27;k*=.3;e.blockFlash=.18;}
+ const blocked=(e.k==='guard'||e.k==='eliteWard')&&front&&!e.warn&&!e.slow&&!e.recover&&k<44;
+ if(blocked){d*=e.elite?.49:.27;k*=.3;e.blockFlash=.18;}
  if(e.k==='eliteWard'&&e.recover>0)d*=1.26;
  if(e.k==='stag'&&e.boss){if(e.recover>0)d*=1.32;else if(dist(e,g.p)>176)d*=.66;}
  d*=elementFactor(e,element)*ancestryDamage(g.p,element);
  if(execute&&!e.boss&&!e.elite){d=Math.max(d,e.hp);fx(g,'ring',e.x,e.y,Math.max(33,e.r*2),'#cf9de8',.42);}
  e.hp-=d;e.flash=.14;
+ if(d>0){
+  const cue=g.impactCue??={count:0,rank:0};
+  cue.count=Math.min(16,cue.count+1);
+  cue.rank=Math.max(cue.rank,blocked?2:e.boss||e.elite||execute?3:element!=='neutral'?1:0);
+ }
  if((e.boss||e.elite)&&relic(g.p,'silkmote')&&!(g.p.silkCD>0)){g.p.silkCD=6;e.slow=Math.max(e.slow||0,e.boss?.65:1.35);fx(g,'ring',e.x,e.y,e.r+14,'#d1d3ef',.42);}
  if(g.p.race==='marsh'&&!e.mireMarked){e.mireMarked=true;e.slow=Math.max(e.slow||0,e.boss?.32:.90);}
  if(e.boss&&!e.fury&&e.hp>0&&e.hp/e.max<=.5){

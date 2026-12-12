@@ -1,6 +1,7 @@
-import * as C from './core.mjs?v=18';
-import {art} from './art.mjs?v=18';
-import {codexPanel} from './codex.mjs?v=18';
+import * as C from './core.mjs?v=19';
+import {art} from './art.mjs?v=19';
+import {codexPanel} from './codex.mjs?v=19';
+import {createSoundEngine} from './sound.mjs?v=19';
 const el=id=>document.getElementById(id), canvas=el('field'),view=art(canvas),ov=el('overlay'),map=el('map').getContext('2d');
 const bind=(id,fn)=>el(id).addEventListener('click',fn);
 const CAT=['近接','物理遠距離','魔法遠距離'], ST=['筋力','敏捷','知力','体力'];
@@ -138,7 +139,7 @@ function drawMenu(focus=false){
   const b=g.bossCleared;
   show('<div class="boss-clear-banner" role="status" aria-live="polite"><span class="boss-clear-bell" aria-hidden="true">◆</span><div class="eyebrow">第'+['一','二','三'][b.bell-1]+'の鐘</div><h2>BOSS DEFEATED</h2><p>'+safe(b.name)+'を撃破</p><div class="boss-clear-divider" aria-hidden="true"></div></div>');
  }else if(screen==='home'){
-  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘が鳴るまで、森は眠らない。<br>武器を手に取り、次の一振りで道を選べ。</p><div class="actions">'+(savedCheckpoint()?button('鐘の続きから','load','','primary'):'')+button('旅を始める','start','',savedCheckpoint()?'quiet':'primary')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">三つの鐘 · ソロ15分 · PC / スマホ横持ち · 試遊版 18</div></div>');
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘が鳴るまで、森は眠らない。<br>武器を手に取り、次の一振りで道を選べ。</p><div class="actions">'+(savedCheckpoint()?button('鐘の続きから','load','','primary'):'')+button('旅を始める','start','',savedCheckpoint()?'quiet':'primary')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">三つの鐘 · ソロ15分 · PC / スマホ横持ち · 試遊版 19</div></div>');
  }else if(screen==='race'){
   show(originPanel());
  }else if(screen==='starter'){
@@ -189,7 +190,7 @@ function drawMenu(focus=false){
 function currentShop(){if(screen!=='play'||g.arena)return;const o=C.nearest(g);if(!o)return;if(o.kind==='chest'){C.loot(g,o);sound('loot');if(g.pending.length)change('choose');}else{merchant=o.i;change('trade');}}
 function act(k,v){let p=g?.p;
  if(k==='home'){g=null;change('home');}
- if(k==='mute'){mute=!mute;try{localStorage.setItem('mossbell-mute',String(mute));}catch{}drawMenu();}
+ if(k==='mute'){mute=!mute;audio.mute(mute);if(!mute){audioReady();sound('soft');}try{localStorage.setItem('mossbell-mute',String(mute));}catch{}drawMenu();}
  if(k==='abandon'){discardCheckpoint();g=null;change('home');}
  if(k==='load'){const o=savedCheckpoint();if(o){const s=C.newRun(o.race,C.weapon(o.p).k,o.seed);s.saved=o;g=C.retry(s);bagPick='';bagKind='w';view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;change('play');}}
  if(k==='start'||k==='restart'){g=null;change('race');}
@@ -329,10 +330,21 @@ for(const [k,b] of Object.entries(touchButtons)){
  });
 }
 el('touch').addEventListener('contextmenu',e=>e.preventDefault());
-let ctx=null,mute=false;try{mute=localStorage.getItem('mossbell-mute')==='true';}catch{}
-function audioReady(){if(mute)return;try{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume().catch(()=>{});}catch{mute=true;}}
-function sound(type){if(mute||!ctx||ctx.state!=='running')return;const presets={soft:[240,.09,.05,'sine'],loot:[510,.19,.07,'sine'],slash:[110,.1,.034,'triangle'],fire:[205,.08,.03,'triangle'],bell:[148,.7,.14,'sine'],hit:[62,.14,.075,'triangle'],level:[470,.29,.10,'sine'],win:[411,.7,.11,'sine']};
- const [freq,len,vol,form]=presets[type]||presets.soft,now=ctx.currentTime;const o=ctx.createOscillator(),a=ctx.createGain();o.type=form;o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(type==='loot'||type==='level'?freq*1.7:freq*.62,now+len);a.gain.setValueAtTime(.0001,now);a.gain.exponentialRampToValueAtTime(vol,now+.019);a.gain.exponentialRampToValueAtTime(.0001,now+len);o.connect(a).connect(ctx.destination);o.start();o.stop(now+len+.018);}
+const audio=createSoundEngine();let mute=false,impactWait=0;
+try{mute=localStorage.getItem('mossbell-mute')==='true';}catch{}
+audio.mute(mute);
+function audioReady(){audio.ready();}
+function sound(type,strength=1){return audio.play(type,strength);}
+function impactAudio(dt){
+ impactWait=Math.max(0,impactWait-dt);
+ const cue=g?.impactCue;
+ if(!cue||impactWait>0)return;
+ g.impactCue=null;
+ if(mute||document.hidden)return;
+ const kind=['impact','impactArc','impactShield','impactHeavy'][cue.rank];
+ sound(kind,Math.min(1.12,.8+.08*Math.sqrt(cue.count)));
+ impactWait=.056;
+}
 function cached(id,html){if(hudCache[id]===html)return;hudCache[id]=html;el(id).innerHTML=html;}
 function hud(dt){const p=g.p;
  const news=unseenCount(p.bag)+unseenCount(p.armory),pause=el('pause'),cue=el('pauseCue');
@@ -389,14 +401,15 @@ let hudIn=0,renderIn=0;
 function loop(now){const dt=Math.min(.09,(now-last)/1000);last=now;time+=dt;
  if(g&&screen==='play'&&!rotateBlocked){
    acc+=dt;while(acc>=1/60&&screen==='play'){const oldLV=g.p.lv,oldX=g.p.hp,oldZ=g.p.cd,oldBoss=g.entities.some(e=>e.boss&&!e.dead);const input=getInput();C.step(g,1/60,input);edge.clear();acc-=1/60;
-    if(g.p.lv>oldLV)sound('level');if(g.p.cd>oldZ+.025){fireUntil=0;sound(C.WEAPONS[C.weapon(g.p).k][1]?'fire':'slash');}if(g.p.hp<oldX)sound('hit');
+    if(g.p.lv>oldLV&&!g.bossCleared)sound('level');if(g.p.cd>oldZ+.025){fireUntil=0;sound(C.WEAPONS[C.weapon(g.p).k][1]?'fire':'slash');}if(g.p.hp<oldX)sound('hurt');
     if(!oldBoss&&g.entities.some(e=>e.boss&&!e.dead))sound('bell');
-    if(g.bossCleared){if(g.state==='won')remember();bossBannerTime=1.5;sound('win');change('bossclear');}
-    else if(g.state==='won'){remember();sound('win');change('won');}
+    if(g.bossCleared){if(g.state==='won')remember();bossBannerTime=1.5;sound(g.state==='won'?'finale':'clear');change('bossclear');}
+    else if(g.state==='won'){remember();sound('finale');change('won');}
     else if(g.state==='dead')change('dead');
     else if(g.pending.length)change('choose');
    }
  }else acc=0;
+ impactAudio(dt);
  if(screen==='bossclear'&&!document.hidden&&(bossBannerTime-=dt)<=0){
   g.bossCleared=null;change(g.state==='won'?'won':g.state==='dead'?'dead':g.pending.length?'choose':'play');
  }
