@@ -507,3 +507,46 @@ h3{color:#d8e3e3;font-size:14px}
 .touch-mode #hud .run-dock .playercard{width:100%;padding:5px;gap:5px}
 .touch-mode #hud .run-dock .pfp{width:27px;height:27px;font-size:15px}
 .touch-mode #hud .relic-strip{top:calc(env(safe-area-inset-top) + 9px)}
+
+/* In a landscape touch journal, keep stat controls out of scroll regions. */
+.journal-nav{flex:none}
+.journal-icons{display:none}
+.kit-profile{display:flex;flex-direction:column}
+.kit-profile-scroll{display:contents}
+.kit-equipment{order:-1}
+@media(orientation:landscape) and (max-height:540px){
+ .touch-mode .kit-panel{height:100%;padding:8px 10px}
+ .touch-mode .kit-panel>:is(.eyebrow,h2,.sub,.actions){display:none}
+ .touch-mode .kit-panel .journal-nav{display:flex;gap:8px;align-items:center;min-width:0;margin-bottom:5px}
+ .touch-mode .kit-panel .tabrow{flex:1;min-width:0;gap:3px;margin:0}
+ .touch-mode .kit-panel .tabrow .tab{min-height:40px;padding:4px 9px;font-size:12px;white-space:nowrap}
+ .touch-mode .kit-panel .journal-icons{display:flex;gap:3px}
+ .touch-mode .kit-panel .journal-icons .journal-icon{position:static;display:grid;place-items:center;width:40px;height:40px;min-height:40px;margin:0;padding:0}
+ .journal-icon svg{width:21px;height:21px}
+ .touch-mode .kit-panel .journal-tab-content{padding-right:0}
+ .touch-mode .kit-panel .kit-layout{gap:5px;grid-template-columns:minmax(0, .86fr) minmax(0, 1.14fr)}
+ .touch-mode .kit-panel .kit-bag{padding:5px}
+ .touch-mode .kit-panel .kit-profile{display:flex;flex-direction:column;padding:5px;overflow:hidden;gap:4px}
+ .touch-mode .kit-abilities{order:-1;flex:none}
+ .touch-mode .kit-profile h3,.touch-mode .kit-bag h3{font-size:13px;margin-bottom:3px}
+ .touch-mode .kit-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ .touch-mode .kit-stat{grid-template-columns:minmax(23px,1fr) minmax(20px,.6fr) auto;gap:3px;padding:2px 3px;font-size:12px;min-width:0}
+ .touch-mode .kit-stat span small{font-size:9px}
+ .touch-mode .kit-stat strong>small{display:block;font-size:8px}
+ .touch-mode .kit-stat .btn{min-height:40px;min-width:32px;padding:0 3px}
+ .touch-mode .kit-profile-scroll{display:block;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+ .touch-mode .kit-equipment .equip-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,86px),1fr));margin-bottom:3px}
+ .touch-mode .kit-equipment .equip-cell{min-height:35px;padding:2px 4px;gap:3px}
+ .touch-mode .kit-equipment .equip-cell .gear-icon{width:18px;height:18px}
+ .touch-mode .kit-footnotes{padding-top:3px}
+ .touch-mode .kit-footnotes .kit-summary{font-size:9px;margin:0;line-height:1.4}
+ .touch-mode .kit-panel .kit-grid{max-height:clamp(64px,33dvh,138px)}
+ .touch-mode .kit-grid .bag-tile{min-height:46px;padding:2px}
+ .touch-mode .kit-grid .bag-tile .gear-icon{width:19px;height:19px}
+ .touch-mode .kit-panel .gear-detail{padding:5px;margin-top:4px}
+ .touch-mode .kit-panel .gear-detail p{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:540px) and (max-width:640px){
+ .touch-mode .kit-panel .kit-layout{grid-template-columns:minmax(0,.73fr) minmax(0,1.27fr)}
+ .touch-mode .kit-panel .tabrow .tab{padding-inline:5px}
+}
