@@ -2,16 +2,16 @@ export const RACES={
  human:['灰の民','人間',[5,5,5,5],'#debf90','偏りがなく、拾った武器に合わせやすい。'],
  orc:['牙の民','オーク',[8,3,3,6],'#b8bf79','筋力と体力。重い一撃と近接戦向き。'],
  elf:['角の民','エルフ',[3,7,7,3],'#d1a6c6', '敏捷と知力。身軽な武器と術向き。'],
- kobold:['地窟の民','コボルト',[4,8,3,5],'#b39672','敏捷が得意。回避を軸に敵の間合いを出入りする。'],
+ kobold:['地窟の民','コボルト',[4,8,3,5],'#b39672','敏捷が得意。回避を軸に攻撃範囲の外へ素早く離れる。'],
  ember:['熾火の民','火精',[6,3,7,4],'#e28f6c','筋力と知力。火属性の武器や術と相性がいい。'],
  revenant:['霧還り','霊人',[3,4,8,5],'#a6bcc5','知力が高く、瀕死でも呪いで起死回生を狙う。'],
  stone:['岩塊の民','石人',[6,3,3,8],'#a69c91','体力寄り。踏みとどまる場面で、どんな武器でも粘り強い。'],
  marsh:['沼緒の民','沼人',[4,6,5,5],'#78ad9c','敵に一撃ずつ当てて足並みを崩し、囲まれる前に抜ける。'],
- owl:['暁羽の民','梟人',[4,7,5,4],'#c4a887','回避と帰還で間合いを組み立てる。近接も射撃も忙しく動き回れる。'],
+ owl:['暁羽の民','梟人',[4,7,5,4],'#c4a887','回避と帰還で敵との距離を調整する。近接も射撃も忙しく動き回れる。'],
  spore:['傘菌の民','菌人',[5,3,6,6],'#c6a897','倒した敵を足場に、敵が通りたくない場所を作る。']};
 export const ANCESTRIES={
  human:{passive:'旅の糧：敵を10体倒すたびHP6回復',active:'旅灯',description:'最大HPの12%を回復し、3秒間移動速度が25%上がる。',cooldown:29,mark:'灯'},
- orc:{passive:'牙の圧：攻撃による押し返しが30%強くなる',active:'牙の蹤',description:'前方に踏み込み、広く打ち払う。盾を崩して間合いを開ける。',cooldown:23,mark:'牙'},
+ orc:{passive:'牙の圧：攻撃による押し返しが30%強くなる',active:'牙の蹤',description:'前方に踏み込み、広く打ち払う。盾を崩して敵との距離を取る。',cooldown:23,mark:'牙'},
  elf:{passive:'森駆け：遠距離武器の射撃中も移動速度が落ちない',active:'月矢',description:'大きな貫通矢を一筋放つ。敵が並ぶ位置を狙おう。',cooldown:22,mark:'角'},
  kobold:{passive:'地の身軽さ：回避の再使用が25%早い',active:'地潜り',description:'0.5秒の間に長く滑り抜け、回避を即座に再使用できる。',cooldown:20,mark:'獣'},
  ember:{passive:'火の血：炎属性の攻撃の威力が12%上がる',active:'五火輪',description:'五方向へ爆ぜる火種を放つ。囲まれたときに特に強い。',cooldown:24,mark:'火'},
@@ -36,7 +36,7 @@ export const WEAPONS={
  spear:['白枝の槍',0,0,31,.59,148,.35,45,'大剣より奥まで届く細い突き。敵を正面に並べると強い。'],
  flail:['引き鎖の鉄球',0,0,36,.72,137,.42,0,'鎖の先で敵1体を捉え、手前へ引いて減速。密着（52未満）では威力35%で引けない。'],
  sword:['石背の大剣',0,0,46,.86,105,1.43,62,'広い範囲を一掃。筋力で敵を押し返す。'],
- bow:['葦弓',1,1,25,.66,418,640,0,'長い間合いから、速い矢で一体ずつ狙う。'],
+ bow:['葦弓',1,1,25,.66,418,640,0,'遠くから、速い矢で一体ずつ狙う。'],
  cross:['骨弩',1,0,41,1.04,477,725,-1,'装填は遅いが、重い矢が敵を貫く。'],
  chakram:['帰り刃の環',1,1,19,.91,220,433,0,'飛ばした刃が手元へ戻る。往復それぞれ最大3体を斬り、戻りの威力は7割。'],
  scatter:['葉筒の散弩',1,1,29,.82,195,610,0,'近距離へ扇状に5発。広く当たるが、同じ敵には1射につき1発だけ。'],
@@ -76,7 +76,7 @@ export const JOBS={
  mend:['灯の祈り手',3,'余った回復を一撃に変える。',['light','shield','orb','mercy']],
  root:['根の番人',3,'敵の足を止めて持久戦をする。',['shield','light','frost','mercy']],
  pike:['渡り槍',0,'刃先で距離を保ち、列を貫く。',['lance','charge','cleave','ward']],
- falcon:['羽狩',1,'回避で間合いをずらして狙いを取り直す。',['snare','fan','dashcut','finesse']],
+ falcon:['羽狩',1,'回避で敵との距離を変えて狙いを取り直す。',['snare','fan','dashcut','finesse']],
  storm:['雷綴',2,'狙いを替えながら雷を連鎖させる。',['arcbolt','orb','surge','still']],
  tide:['潮番',3,'傷を押さえ、近づく敵を波で押し返す。',['tidewave','light','frost','ward']]};
 export const SKILLS={
@@ -100,7 +100,17 @@ export const SKILLS={
  arcbolt:['渡り雷',0,7,'向いた先の敵を落雷で撃ち、近くの2体まで連鎖させる。'],
  tidewave:['寄せ波',0,11,'自分の周りを水で押し流し、最大HPの12%を回復する。'],
  ward:['祖霊の小印',1,0,'種族技の再使用が20%早い。'],
- still:['静かな詠唱',1,0,'移動していないとき、アクティブ技の再使用ゲージが25%速く進む。']};
+ still:['静かな詠唱',1,0,'移動していないとき、アクティブ技の再使用ゲージが25%速く進む。'],
+ prism:['霜鏡',0,10,'近くの敵弾を最大5つ消し、氷弾に変えて撃ち返す。'],
+ drawroot:['引き根',0,9,'前方の一点に通常敵を引き寄せ、足を遅くする。ボスは引き寄せられない。'],
+ backshot:['退き矢',0,8,'狙った方向に貫通する雷矢を放ち、後ろへ飛び退く。'],
+ sunward:['陽の護符',0,12,'3秒間被害を抑え、近くの敵を押し返す。回復はしない。'],
+ salt:['塩の花',0,10,'近くの敵の足元に水の印を最大3つ置き、少し後で弾けさせる。敵がいなければ前方に1つ置く。'],
+ emberline:['火走り',0,9,'前方に三つの火種を置く。手前から順に爆ぜる。'],
+ redoubt:['不退の誓い',1,0,'HPが半分以下のとき、受けるダメージを18%軽減。'],
+ cadence:['交互の拍子',1,0,'片方のアクティブ技を使うと、もう片方の残り時間を1秒縮める。']
+};
+const COMMON_SKILLS=['surge','pulse','frost','ward','still','prism','drawroot','backshot','sunward','salt','emberline','redoubt','cadence'];
 export const BELL_TIMES=[300,600,900];
 export const BOSSES=[['根門の番犬','stag',1920,BELL_TIMES[0],32,'#e8b67c'],['空洞の鐘守','witch',3520,BELL_TIMES[1],36,'#c5a0d5'],['宵の鐘喰い','king',5370,BELL_TIMES[2],45,'#ed9a75']];
 export const ELITE_INTERVAL=60;
@@ -172,13 +182,21 @@ export const RELICS={
  wisp:['灯蛾の提灯','近くの敵へ2.7秒ごとに火の粉を飛ばす。','✧'],
  cinder:['三拍の炭','通常攻撃を3回命中させると、次の敵を巻き込む火花。','✷'],
  thorn:['回り棘','自分の周りを回る2枚の棘。近づいた敵を削る。','◇'],
- reach:['遠見の骨','近接の間合いと遠距離の射程が25%伸びる。','↗'],
+ reach:['遠見の骨','近接・遠距離攻撃の射程が25%伸びる。','↗'],
  tempo:['脈打つ羽','通常攻撃を早く繰り出せる。','≋'],
  tithe:['金粉の書','敵を倒すと経験値を1.35倍獲得する。','✦'],
  frostBell:['霜降りの鈴','近くに敵がいると、5.4秒ごとに鈴が鳴り、周囲を傷つけて足を止める。','❄'],
  bellDust:['眠り根の灰','回避すると元の場所に灰を残す。少し遅れて爆ぜ、追ってきた敵を傷つける。','◌'],
  salve:['苔の小壺','敵を24体倒すたび、体力が12回復する。','✚'],
- anchor:['深根の錘','体力が半分を下回る間、受けるダメージを15%軽減する。','⬙']
+ anchor:['深根の錘','体力が半分を下回る間、受けるダメージを15%軽減する。','⬙'],
+ shutter:['開き羽','通常の回避後1秒以内の初撃に、前方を貫く風の刃が加わる。','➶'],
+ thimble:['錫の指抜き','敵からダメージを受けたとき周囲を押し返す。再発動まで7秒。','◉'],
+ crossroads:['双面の小石','続けて異なるアクティブ技を使うたび、近くの敵に一発の小石を放つ。','◈'],
+ silkmote:['銀糸の繭','ボスかエリートに攻撃を当てると、6秒に一度、その敵の動きが短時間鈍る。','♧'],
+ kincoin:['縁を結ぶ古銭','種族の固有スキルが発動すると、通常回避の再使用を1回回復。','◎'],
+ swiftroot:['軽根の靴紐','HPが半分以下のとき、通常の移動が12%速くなる。','⇢'],
+ dewflask:['朝露の瓶','薬湯を飲むと、追加でHPを18回復する。','♢'],
+ bloom:['弾け種','通常敵を倒すとその足元に種を落とす。遅れて小さく爆ぜる。再発動まで5秒。','❖']
 
 };
 export const PERKS={
@@ -190,17 +208,17 @@ export const PERKS={
  lore:'術を使ったあと、次の通常攻撃がすぐに出せる。',
  mend:'回避で攻撃を抜けると、少し体力が戻る。',
  root:'回避の着地点を根で覆い、追手の足を止める。',
- pike:'近接攻撃の間合いの外側3分の1で当てると、威力が30%上がる。',
+ pike:'近接攻撃の射程の外側3分の1で当てると、威力が30%上がる。',
  falcon:'回避後の最初の物理射撃に狙いを揃えた追撃を放つ。',
  storm:'Q/Eで攻撃するたび、近くの敵へ小さな追雷が走る（3秒に一度）。',
  tide:'回避で敵の攻撃を抜けると、最大HPの8%分の泡の盾を得る（9秒に一度）。'
 };
 export const JOB_WEAPON={guard:0,forge:0,shade:0,hunt:1,hex:2,lore:2,mend:2,root:0,pike:0,falcon:1,storm:2,tide:2};
 export const AFFIX={
- reach:['長柄','射程・間合い +18%'], swift:['早振り','攻撃間隔を12%短縮'], vital:['護命','装備中の最大HP +22'], echo:['余燐','通常攻撃の4回目に術弾を放つ']
+ reach:['長柄','射程 +18%'], swift:['早振り','攻撃間隔を12%短縮'], vital:['護命','装備中の最大HP +22'], echo:['余燐','通常攻撃の4回目に術弾を放つ']
 };
 const relic=(p,k)=>p.relics?.includes(k);
-const ATTACK_RELICS=new Set(['wisp','cinder','thorn','frostBell','bellDust']);
+const ATTACK_RELICS=new Set(['wisp','cinder','thorn','frostBell','bellDust','shutter','crossroads','bloom']);
 export const RARITY=['普及','上質','希少','遺物'];
 export function itemReach(p,it=weapon(p)){return WEAPONS[it.k][5]*(relic(p,'reach')?1.25:1)*(it.affix==='reach'?1.18:1);}
 export function attackInterval(p,it=weapon(p)){return recovery(p,WEAPONS[it.k])*(relic(p,'tempo')?.84:1)*(it.affix==='swift'?.88:1)/(1+armorBonuses(p).haste);}
@@ -343,7 +361,7 @@ export function armorMarket(g,i){
 export function buyArmor(g,i,id){
  const p=g.p,m=g.merchants[i],w=armorMarket(g,i).find(it=>it.id===id);
  if(!w||dist(p,m)>85||p.gold<w.c||(p.armory??=[]).length>=24)return false;
- p.gold-=w.c;m.sold[w.id]=true;p.armory.push({k:w.k,t:w.t});return true;
+ p.gold-=w.c;m.sold[w.id]=true;p.armory.push({k:w.k,t:w.t,unseen:true});return true;
 }
 function awardArmor(g,boss,rare=false){
  const p=g.p,turn=p.armorFinds||0;p.armorFinds=turn+1;
@@ -353,7 +371,7 @@ function awardArmor(g,boss,rare=false){
  const it={k:list[(Math.floor(g.seed/7)+turn+g.phase)%list.length],t:rare?(g.phase>=2||rng(g)<(.24+g.phase*.28)?3:2):Math.max(1,Math.min(3,boss?g.phase:g.phase+1))};
  p.armory??=[];
  if(p.armory.length>=24){p.gold+=gearValue(it);note(g,'防具袋が満杯。防具を銀貨に交換');}
- else{p.armory.push(it);note(g,ARMOR[it.k][0]+' 獲得');}
+ else{it.unseen=true;p.armory.push(it);note(g,ARMOR[it.k][0]+' 獲得');}
 }
 export const xpNeed=n=>20+n*13+Math.floor(n*n*.47);
 export const maxHP=p=>85+effective(p,3)*7+(p.slots[2]==='wander'?12:0)+(weapon(p)?.affix==='vital'?22:0);
@@ -374,7 +392,7 @@ export function newRun(race,item,seed,pace=1){
  return g;
 }
 export function note(g,s){g.feed.unshift({s,life:3.5});g.feed=g.feed.slice(0,4);}
-export function addXP(g,n){const p=g.p;p.xp+=n*(relic(p,'tithe')?1.35:1)*(1+armorBonuses(p).xp);while(p.xp>=xpNeed(p.lv)){p.xp-=xpNeed(p.lv);p.lv++;p.points+=3;p.hp=Math.min(maxHP(p),p.hp+(p.slots[2]==='mercy'?11:3));g.levelCue=2.4;fx(g,'ring',p.x,p.y,98,'#f7dea1',.57);note(g,'LV '+p.lv+'  ·  能力点 +3');if(p.job&&[17,22,27,32,39,46,53].includes(p.lv))g.pending.push({kind:'skill'});}}
+export function addXP(g,n){const p=g.p;p.xp+=n*(relic(p,'tithe')?1.35:1)*(1+armorBonuses(p).xp);while(p.xp>=xpNeed(p.lv)){p.xp-=xpNeed(p.lv);p.lv++;p.points+=3;p.hp=Math.min(maxHP(p),p.hp+(p.slots[2]==='mercy'?11:3));g.levelCue=2.4;fx(g,'ring',p.x,p.y,98,'#f7dea1',.57);note(g,'LV '+p.lv+'  ·  ステータスポイント +3');if(p.job&&[17,22,27,32,39,46,53].includes(p.lv))g.pending.push({kind:'skill'});}}
 export function spend(g,i){const p=g.p;if(!Number.isInteger(i)||i<0||i>3||p.points<1)return false;let h=maxHP(p);p.stats[i]++;p.points--;p.hp=Math.max(1,Math.min(maxHP(p),p.hp+maxHP(p)-h));return true;}
 export function options(g){const m=g.pending[0];if(!m)return [];if(m.options)return m.options;
  if(m.kind==='job'){const p=g.p,cat=WEAPONS[weapon(p).k][1],rank=[0,1,2,3].sort((a,b)=>effective(p,b)-effective(p,a));
@@ -384,7 +402,7 @@ export function options(g){const m=g.pending[0];if(!m)return [];if(m.options)ret
  const b=pick(g,preferred.length?preferred:rest);const third=rest.filter(k=>k!==b&&!m.previous?.includes(k));
  return m.options=[a,b,pick(g,third.length?third:rest.filter(k=>k!==b))];}
  if(m.kind==='relic'){const bag=keys(RELICS).filter(k=>!relic(g.p,k)),out=[];const active=bag.filter(k=>ATTACK_RELICS.has(k));if(active.length){const a=pick(g,active);out.push(a);bag.splice(bag.indexOf(a),1);}while(bag.length&&out.length<3)out.push(bag.splice(Math.floor(rng(g)*bag.length),1)[0]);return m.options=out.length?out:['vigor'];}
- let list=[...new Set([...(JOBS[g.p.job]?.[3]||[]),'surge','pulse','frost','ward','still'])].filter(k=>!g.p.known.includes(k)),out=[];while(list.length&&out.length<3)out.push(list.splice(Math.floor(rng(g)*list.length),1)[0]);if(!out.length)out.push('vigor');return m.options=out;}
+ let list=[...new Set([...(JOBS[g.p.job]?.[3]||[]),...COMMON_SKILLS])].filter(k=>!g.p.known.includes(k)),out=[];const native=(JOBS[g.p.job]?.[3]||[]).filter(k=>list.includes(k));if(native.length){const a=pick(g,native);out.push(a);list.splice(list.indexOf(a),1);}while(list.length&&out.length<3)out.push(list.splice(Math.floor(rng(g)*list.length),1)[0]);if(!out.length)out.push('vigor');return m.options=out;}
 export function rerollJob(g){const m=g.pending[0];if(m?.kind!=='job'||(m.rerolls||0)>=2)return false;const cost=12+(m.rerolls||0)*8;if(g.p.gold<cost)return false;g.p.gold-=cost;m.previous=options(g).slice();m.rerolls=(m.rerolls||0)+1;m.options=null;options(g);return true;}
 export function choose(g,k){const m=g.pending[0];if(!options(g).includes(k))return false;g.pending.shift();const p=g.p;if(m.kind==='job'){p.job=k;const s=JOBS[k][3][0];if(!p.known.includes(s))p.known.push(s);
  if(p.slots[0]!==s)p.slots[1]=p.slots[0];
@@ -416,7 +434,7 @@ export function market(g,i){
  if(k)stock.push({k,t:n+2,id:n+'-element'+suffix,c:23+11*n,element:weaponElement(k)});
  stock.push({k:'heal',id:n+'-h',c:16+n*5});return stock.filter(w=>!m.sold[w.id]);
 }
-export function buy(g,i,id){const p=g.p,m=g.merchants[i],w=market(g,i).find(q=>q.id===id);if(!m||dist(p,m)>85||!w||p.gold<w.c||(w.k!=='heal'&&p.bag.length>=24)||(w.k==='heal'&&p.hp>=maxHP(p)))return false;p.gold-=w.c;m.sold[id]=true;if(w.k==='heal')p.hp=Math.min(maxHP(p),p.hp+42);else p.bag.push({k:w.k,t:w.t,rarity:1,affix:pick(g,keys(AFFIX))});return true;}
+export function buy(g,i,id){const p=g.p,m=g.merchants[i],w=market(g,i).find(q=>q.id===id);if(!m||dist(p,m)>85||!w||p.gold<w.c||(w.k!=='heal'&&p.bag.length>=24)||(w.k==='heal'&&p.hp>=maxHP(p)))return false;p.gold-=w.c;m.sold[id]=true;if(w.k==='heal')p.hp=Math.min(maxHP(p),p.hp+42+(relic(p,'dewflask')?18:0));else p.bag.push({k:w.k,t:w.t,rarity:1,unseen:true,affix:pick(g,keys(AFFIX))});return true;}
 export function nearest(g){return [...g.boxes,...g.drops,...g.merchants].filter(x=>!x.open&&dist(g.p,x)<85).sort((a,b)=>dist(g.p,a)-dist(g.p,b))[0];}
 export function loot(g,o,boss=false){if(!o||o.open||o.kind!=='chest'||(!boss&&dist(g.p,o)>85))return false;
  const p=g.p;o.open=true;
@@ -425,7 +443,7 @@ export function loot(g,o,boss=false){if(!o||o.open||o.kind!=='chest'||(!boss&&di
   k=pick(g,keys(WEAPONS).filter(k=>!boss||WEAPONS[k][1]===WEAPONS[weapon(p).k][1]));
  p.gold+=(boss?14:rare?9:4)+g.phase*2;
  if(p.bag.length>=24){p.gold+=5+t*4;note(g,'手荷物が満杯。武器を銀貨に交換');}
- else{const rarity=rare?2+(rng(g)<(.13+g.phase*.08)?1:0):boss?1+(rng(g)<.22?1:0):rng(g)<.23?1:0;p.bag.push({k,t,rarity,...(rarity?{affix:pick(g,keys(AFFIX))}:{})});note(g,WEAPONS[k][0]+' '+t+' 獲得');}
+ else{const rarity=rare?2+(rng(g)<(.13+g.phase*.08)?1:0):boss?1+(rng(g)<.22?1:0):rng(g)<.23?1:0;p.bag.push({k,t,rarity,unseen:true,...(rarity?{affix:pick(g,keys(AFFIX))}:{})});note(g,WEAPONS[k][0]+' '+t+' 獲得');}
  awardArmor(g,boss,rare);
  if(o.relic)g.pending.push({kind:'relic'});
  return true;}
@@ -441,6 +459,7 @@ function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dea
  d*=elementFactor(e,element)*ancestryDamage(g.p,element);
  if(execute&&!e.boss&&!e.elite){d=Math.max(d,e.hp);fx(g,'ring',e.x,e.y,Math.max(33,e.r*2),'#cf9de8',.42);}
  e.hp-=d;e.flash=.14;
+ if((e.boss||e.elite)&&relic(g.p,'silkmote')&&!(g.p.silkCD>0)){g.p.silkCD=6;e.slow=Math.max(e.slow||0,e.boss?.65:1.35);fx(g,'ring',e.x,e.y,e.r+14,'#d1d3ef',.42);}
  if(g.p.race==='marsh'&&!e.mireMarked){e.mireMarked=true;e.slow=Math.max(e.slow||0,e.boss?.32:.90);}
  if(e.boss&&!e.fury&&e.hp>0&&e.hp/e.max<=.5){
   e.fury=true;e.cd=Math.min(e.cd,.15);
@@ -451,6 +470,10 @@ function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dea
   e.dead=true;
   if(e.summoned){fx(g,'ring',e.x,e.y,e.r*2,elementColor(e.element),.33);return;}
   g.kills++;
+  if(!e.boss&&!e.elite&&relic(g.p,'bloom')&&!(g.p.bloomCD>0)){
+   g.p.bloomCD=5;g.traps.push({x:e.x,y:e.y,r:63,t:.5,d:8+g.p.lv*.9,slow:0,element:'water'});
+   fx(g,'ring',e.x,e.y,63,'#a9e5da',.5);
+  }
   if(g.p.race==='spore'&&!e.boss&&!e.elite){
    g.p.raceSpores=(g.p.raceSpores||0)+1;
    if(g.p.raceSpores%7===0)sporePulse(g,e.x,e.y,61,.5,11+g.p.lv*.52);
@@ -643,6 +666,7 @@ export function attack(g,a,echo=false){
  const d=dmg(p)*(echo?.65:1),range=itemReach(p),element=weaponElement(item),model=weaponModel(item);
  if(!echo){p.cd=attackInterval(p);p.combo++;if(w[1])fx(g,'release',p.x,p.y,0,element==='neutral'?'#f7e4af':elementColor(element),.17,{a});}
  p.swing=Math.max(p.swing,echo?.15:.23);p.face=a;
+ if(!echo&&p.shutterReady>0&&relic(p,'shutter')){p.shutterReady=0;shot(g,p.x,p.y,a,480,224,d*.55,'#c1e8e4',{pierce:2,r:4});}
  const gift=echo?null:weaponGift(item);
  let execute=gift?.kind==='execute'?gift.odds:0;
  if(gift?.kind==='echo'&&p.combo%gift.every===0)p.echoStrike={a,t:.108,k:item.k,equip:p.equip};
@@ -690,11 +714,26 @@ export function attack(g,a,echo=false){
 }
 function incoming(g,d,element='neutral'){const p=g.p;if(g.state!=='play')return;if(p.iv>0){if(p.job==='mend'&&p.roll>0&&p.shift>.3){p.hp=Math.min(maxHP(p),p.hp+7);p.shift=0;}if(p.job==='tide'&&p.roll>0&&(p.jobCd||0)<=0){p.jobCd=9;p.jobWard=maxHP(p)*.08;}return;}p.iv=.49;const resistance=playerResists(p)[element]||0;
  const stance=p.race==='stone'?(p.raceSurge>0?.65:p.raceStance>=.7?.82:1):1;
- const paid=Math.max(3,(d-def(p))*(1-resistance)*stance*(p.shield?.49:1)*(p.slots[2]==='iron'?.82:1)*(WEAPONS[weapon(p).k][1]===0?(p.brace>0?.60:.76):1)*(p.job==='guard'&&p.swing>0?.72:1)*(relic(p,'anchor')&&p.hp<maxHP(p)*.5?.85:1));
+ const paid=Math.max(3,(d-def(p))*(1-resistance)*stance*(p.shield?.49:1)*(p.slots[2]==='iron'?.82:1)*(WEAPONS[weapon(p).k][1]===0?(p.brace>0?.60:.76):1)*(p.job==='guard'&&p.swing>0?.72:1)*(relic(p,'anchor')&&p.hp<maxHP(p)*.5?.85:1)*(p.slots[2]==='redoubt'&&p.hp<=maxHP(p)*.5?.82:1));
  const absorb=Math.min(p.jobWard||0,paid);p.jobWard=(p.jobWard||0)-absorb;p.hp-=paid-absorb;fx(g,'ring',p.x,p.y,45,element==='neutral'?'#ff6961':elementColor(element));
  fx(g,'text',p.x,p.y-26,0,elementColor(element),.58,{n:'−'+Math.round(paid-absorb),element});
- if(p.hp<=0){p.hp=0;g.state='dead';}}
-export function skill(g,i,a){const p=g.p,k=p.slots[i];if(![0,1].includes(i)||!k||p.skillCd[i]>0||g.state!=='play')return false;const d=dmg(p),element=weaponElement(weapon(p));p.skillCd[i]=SKILLS[k][2];if(p.job==='lore')p.cd=0;
+ if(p.hp<=0){p.hp=0;g.state='dead';return;}
+ if(paid>absorb&&relic(p,'thimble')&&!(p.thimbleCD>0)){
+  p.thimbleCD=7;
+  for(const e of g.entities){const distance=dist(e,p);if(e.dead||e.boss||distance>93+e.r)continue;
+   const a=Math.atan2(e.y-p.y,e.x-p.x);e.x+=28*Math.cos(a);e.y+=28*Math.sin(a);e.slow=Math.max(e.slow||0,.55);limitArena(g,e,e.r);
+  }
+  fx(g,'ring',p.x,p.y,93,'#d8d3bc',.5);
+ }
+}
+export function skill(g,i,a,projectileAim=a){const p=g.p,k=p.slots[i];if(![0,1].includes(i)||!k||p.skillCd[i]>0||g.state!=='play')return false;const d=dmg(p),element=weaponElement(weapon(p));p.skillCd[i]=SKILLS[k][2];if(p.job==='lore')p.cd=0;
+ if(p.slots[2]==='cadence')p.skillCd[1-i]=Math.max(0,p.skillCd[1-i]-1);
+ if(relic(p,'crossroads')){
+  const target=p.crossSkill&&p.crossSkill!==k&&g.entities.find(e=>!e.dead&&dist(p,e)<245);
+  if(target){const aim=bodyAim(target);shot(g,p.x,p.y,Math.atan2(aim.y-p.y,aim.x-p.x),465,285,d*.53,'#c8dcca',{r:4});}
+  p.crossSkill=k;
+ }
+ if(expandedSkill(g,k,a,d,projectileAim))return true;
  if(newSkill(g,k,a,d))return true;
  if(k==='cleave'){for(const e of g.entities)if(dist(e,p)<166+e.r&&Math.abs(angle(Math.atan2(e.y-p.y,e.x-p.x),a))<1.60)hit(g,e,d*2.05,68,p.x,p.y,element);fx(g,'arc',p.x,p.y,166,'#ffd27a',.46,{a,arc:1.60});}
  if(k==='shield'){p.shield=4;p.hp=Math.min(maxHP(p),p.hp+24);fx(g,'ring',p.x,p.y,81,'#ffdf99',.52);}
@@ -707,6 +746,39 @@ export function skill(g,i,a){const p=g.p,k=p.slots[i];if(![0,1].includes(i)||!k|
  if(k==='frost'){aoe(g,p.x,p.y,145,d*.9,21,3.4,'ice');fx(g,'ring',p.x,p.y,145,'#9dd9cf',.6);}
  if(k==='pulse'){const x=clamp(p.x+Math.cos(a)*132,21,WORLD.w-21),y=clamp(p.y+Math.sin(a)*132,21,WORLD.h-21);g.traps.push({x,y,r:87,t:1.05,d:d*1.36,element:'neutral'});fx(g,'ring',x,y,87,'#9ed6cb',1.05);}
  if(k==='light'){const h=30+effective(p,2)*1.4,extra=Math.max(0,p.hp+h-maxHP(p));p.hp=Math.min(maxHP(p),p.hp+h);aoe(g,p.x,p.y,146,d*1.15+extra*2.6,19,0,'holy');fx(g,'ring',p.x,p.y,146,'#fff4a5',.6);}return true;}
+function expandedSkill(g,k,a,d,projectileAim){
+ const p=g.p,ux=Math.cos(a),uy=Math.sin(a);
+ const point=(distance)=>{const q={x:clamp(p.x+ux*distance,21,WORLD.w-21),y:clamp(p.y+uy*distance,21,WORLD.h-21)};limitArena(g,q,distance<0?p.r:9);return q;};
+ const ring=(q,r,c,t=.38)=>fx(g,'ring',q.x,q.y,r,c,t);
+ const trap=(q,r,t,power,element)=>{
+  g.traps.push({...q,r,t,d:d*power,slow:0,element});
+  ring(q,r,elementColor(element),t);
+ };
+ if(k==='prism'){
+  const targets=g.shots.filter(s=>!s.dead&&s.foe&&dist(s,p)<135).sort((x,y)=>dist(p,x)-dist(p,y)).slice(0,5);
+  if(!targets.length){aoe(g,p.x,p.y,94,d*.52,12,1,'ice');}
+  for(const s of targets){s.dead=true;shot(g,s.x,s.y,s.a+Math.PI,435,290,d*.61,elementColor('ice'),{element:'ice',r:5,slow:.6});}
+  ring(p,135,'#c7eff9');
+ }else if(k==='drawroot'){
+  const q=point(115);
+  for(const e of g.entities)if(!e.dead&&dist(e,q)<128&&!e.boss&&!e.elite){
+   e.x+=(q.x-e.x)*.58;e.y+=(q.y-e.y)*.58;limitArena(g,e,e.r);
+  }
+  aoe(g,q.x,q.y,128,d*.65,0,1.55,'neutral');ring(q,128,'#a4d8ae');
+ }else if(k==='backshot'){
+  shot(g,p.x,p.y,projectileAim,605,420,d*1.38,elementColor('thunder'),{element:'thunder',pierce:2,r:6});
+  const q=point(-78);p.x=q.x;p.y=q.y;p.iv=Math.max(p.iv,.28);ring(p,35,'#ecd69b');
+ }else if(k==='sunward'){
+  p.shield=Math.max(p.shield,3);aoe(g,p.x,p.y,92,d*.45,55,.35,'holy');ring(p,92,'#ffe6ae',.56);
+ }else if(k==='salt'){
+  const targets=g.entities.filter(e=>!e.dead&&dist(p,e)<265).sort((a,b)=>dist(a,p)-dist(b,p)).slice(0,3);
+  if(!targets.length)targets.push(point(130));
+  for(const e of targets)trap({x:e.x,y:e.y},56,.55,.7,'water');
+ }else if(k==='emberline'){
+  for(let j=1;j<=3;j++)trap(point(j*67),47,.2+j*.16,.83,'fire');
+ }else return false;
+ return true;
+}
 function spawn(g,boss=null,forced=null,point=null,group=0){const p=g.p,a=rng(g)*TAU,d=boss?218:365+rng(g)*125;let x=clamp(p.x+Math.cos(a)*d,25,WORLD.w-25),y=clamp(p.y+Math.sin(a)*d,25,WORLD.h-25);if(dist(p,{x,y})<220){x=clamp(p.x-Math.cos(a)*d,25,WORLD.w-25);y=clamp(p.y-Math.sin(a)*d,25,WORLD.h-25);}
  if(point){x=clamp(point.x,25,WORLD.w-25);y=clamp(point.y,25,WORLD.h-25);}
  const r=rng(g),base=r<.10&&g.t>170?'guard':r<.23&&g.t>100?'ram':r<.36&&g.t>62?'spitter':r<.49&&g.t>33?'brute':r<.68?'wisp':'mite';
@@ -733,7 +805,7 @@ function director(g){if(g.arena)return;
 }
 function limitArena(g,p,r=0){if(!g.arena)return;const d=dist(p,g.arena),m=g.arena.r-r;if(d>m){p.x=g.arena.x+(p.x-g.arena.x)*m/d;p.y=g.arena.y+(p.y-g.arena.y)*m/d;}}
 export function encounter(g){if(g.phase>=3||g.entities.some(e=>e.boss&&!e.dead)||g.t+1e-6<BELL_TIMES[g.phase])return null;const p=g.p,r=g.phase===0?320:345;g.arena={x:clamp(p.x,r+22,WORLD.w-r-22),y:clamp(p.y,r+22,WORLD.h-r-22),r};limitArena(g,p,p.r);const e=spawn(g,bossFor(g));limitArena(g,e,e.r);for(const x of g.entities)if(!x.boss)x.dead=true;g.shots=[];g.hazards=[];g.sentry=null;note(g,'鐘が鳴った  ·  '+e.name);if(e.k==='stag')note(g,'番犬は遠くからの攻撃に強い。突進の直後が隙。');fx(g,'ring',g.p.x,g.p.y,223,'#efa369',.75);return e;}
-function finish(g,e){g.p.echoStrike=null;g.sentry=null;g.phase=e.phase+1;g.arena=null;g.traps=[];for(const other of g.entities)if(other!==e)other.dead=true;for(const s of g.shots)s.dead=true;g.hazards=[];g.p.hp=Math.min(maxHP(g.p),g.p.hp+Math.round(maxHP(g.p)*.28));g.p.gold+=9+4*g.phase;fx(g,'ring',e.x,e.y,183,'#ffd79a',.7);loot(g,{x:e.x,y:e.y,kind:'chest'},true);
+function finish(g,e){g.bossCleared={name:e.name,bell:e.phase+1};g.p.echoStrike=null;g.sentry=null;g.phase=e.phase+1;g.arena=null;g.traps=[];for(const other of g.entities)if(other!==e)other.dead=true;for(const s of g.shots)s.dead=true;g.hazards=[];g.p.hp=Math.min(maxHP(g.p),g.p.hp+Math.round(maxHP(g.p)*.28));g.p.gold+=9+4*g.phase;fx(g,'ring',e.x,e.y,183,'#ffd79a',.7);loot(g,{x:e.x,y:e.y,kind:'chest'},true);
  if(g.phase>=3){g.pending=[];g.state='won';return;}if(g.phase===1)g.pending.unshift({kind:'job'});else g.pending.push({kind:'skill'});g.saveDue=true;}
 function summoning(g,e,count){
  const alive=g.entities.filter(x=>x.summoned===e.id&&!x.dead).length;
@@ -900,12 +972,12 @@ export function separateCrowd(entities){
 export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;const p=g.p;g.sim+=dt;
  if(!g.entities.some(e=>e.boss&&!e.dead))g.t=Math.min(BELL_TIMES.at(-1),g.t+dt*g.pace);g.levelCue=Math.max(0,g.levelCue-dt);g.waveCue=Math.max(0,g.waveCue-dt);
  encounter(g);director(g);if(g.pending.length)return;
- for(const k of ['cd','roll','rollCd','iv','shield','swing','shift','relicCD','thornCD','brace','raceCd','raceSurge','jobCd'])p[k]=Math.max(0,(p[k]||0)-dt);
+ for(const k of ['cd','roll','rollCd','iv','shield','swing','shift','relicCD','thornCD','brace','raceCd','raceSurge','jobCd','silkCD','shutterReady','thimbleCD','bloomCD'])p[k]=Math.max(0,(p[k]||0)-dt);
  p.skillCd=p.skillCd.map(x=>Math.max(0,x-dt*(p.slots[2]==='still'&&!u.x&&!u.y&&!p.roll?1.25:1)));p.face=u.a??p.face;
  let x=u.x||0,y=u.y||0,m=Math.hypot(x,y);if(m){x/=m;y/=m;}
  updateAncestry(g,dt,!!(m||p.roll||u.roll&&p.rollCd<=0));
- if(u.roll&&p.rollCd<=0){if(relic(p,'bellDust')){g.traps.push({x:p.x,y:p.y,r:73,t:.67,d:12+p.lv*1.55});fx(g,'ring',p.x,p.y,73,'#c7b0cf',.67);}p.rx=m?x:Math.cos(p.face);p.ry=m?y:Math.sin(p.face);p.roll=.235;p.rollCd=(p.slots[2]==='finesse'?.83:1.18)*(p.race==='kobold'?.75:1);p.iv=.37;p.shift=.78;if(p.race==='owl')p.raceSurge=1.35;if(p.job==='root'){g.traps.push({x:p.x+p.rx*108,y:p.y+p.ry*108,r:82,t:.33,d:dmg(p)*.56});fx(g,'ring',p.x+p.rx*108,p.y+p.ry*108,82,'#a9c19c',.35);}fx(g,'ring',p.x,p.y,36,'#deafb1');}
- const v=p.roll?505:(157+Math.min(66,effective(p,1)*2.2))*(p.slots[2]==='finesse'?1.11:1)*(p.swing?(p.race==='elf'&&WEAPONS[weapon(p).k][1]?1:['twins','gloves'].includes(weaponModel(weapon(p)))?.95:.83):1)*(p.raceSurge>0?(p.race==='human'?1.25:p.race==='owl'?1.16:1):1);
+ if(u.roll&&p.rollCd<=0){if(relic(p,'shutter'))p.shutterReady=1.23;if(relic(p,'bellDust')){g.traps.push({x:p.x,y:p.y,r:73,t:.67,d:12+p.lv*1.55});fx(g,'ring',p.x,p.y,73,'#c7b0cf',.67);}p.rx=m?x:Math.cos(p.face);p.ry=m?y:Math.sin(p.face);p.roll=.235;p.rollCd=(p.slots[2]==='finesse'?.83:1.18)*(p.race==='kobold'?.75:1);p.iv=.37;p.shift=.78;if(p.race==='owl')p.raceSurge=1.35;if(p.job==='root'){g.traps.push({x:p.x+p.rx*108,y:p.y+p.ry*108,r:82,t:.33,d:dmg(p)*.56});fx(g,'ring',p.x+p.rx*108,p.y+p.ry*108,82,'#a9c19c',.35);}fx(g,'ring',p.x,p.y,36,'#deafb1');}
+ const v=p.roll?505:(relic(p,'swiftroot')&&p.hp<=maxHP(p)*.5?1.12:1)*(157+Math.min(66,effective(p,1)*2.2))*(p.slots[2]==='finesse'?1.11:1)*(p.swing?(p.race==='elf'&&WEAPONS[weapon(p).k][1]?1:['twins','gloves'].includes(weaponModel(weapon(p)))?.95:.83):1)*(p.raceSurge>0?(p.race==='human'?1.25:p.race==='owl'?1.16:1):1);
  p.x=clamp(p.x+(p.roll?p.rx:x)*v*dt,21,WORLD.w-21);p.y=clamp(p.y+(p.roll?p.ry:y)*v*dt,21,WORLD.h-21);limitArena(g,p,p.r);p.walk=m||p.roll?p.walk+dt*(p.roll?17:11):0;
  if(p.echoStrike){const q=p.echoStrike;q.t-=dt;if(q.t<=0){p.echoStrike=null;if(q.equip===p.equip&&q.k===weapon(p).k&&attack(g,q.a,true))note(g,'武器技 · 双響');}}
  const target=u.touchTarget&&!u.touchTarget.dead?u.touchTarget:null,body=target?bodyAim(target):null;
@@ -913,9 +985,9 @@ export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;con
  const projectileA=body?Math.atan2(body.y-p.y,body.x-p.x):(u.projectileA??floorAim);
  const spellAim=i=>['fan','orb','surge','snare'].includes(p.slots[i])?projectileA:floorAim;
  if(u.fire&&attack(g,WEAPONS[weapon(p).k][1]&&weaponModel(weapon(p))!=='sentinel'?projectileA:floorAim))jobFollowup(g,projectileA);
- if(u.q&&skill(g,0,spellAim(0)))skillFollowup(g,p.slots[0]);
- if(u.e&&skill(g,1,spellAim(1)))skillFollowup(g,p.slots[1]);
- if(u.race)ancestral(g,p.race==='kobold'&&m?Math.atan2(y,x):floorAim,projectileA);
+ if(u.q&&skill(g,0,spellAim(0),projectileA))skillFollowup(g,p.slots[0]);
+ if(u.e&&skill(g,1,spellAim(1),projectileA))skillFollowup(g,p.slots[1]);
+ if(u.race&&ancestral(g,p.race==='kobold'&&m?Math.atan2(y,x):floorAim,projectileA)&&relic(p,'kincoin'))p.rollCd=0;
  limitArena(g,p,p.r);
  if(g.state!=='play'||g.pending.length)return;
  if(relic(p,'wisp')&&p.relicCD<=0){const target=g.entities.filter(e=>!e.dead&&dist(p,e)<278).sort((a,b)=>dist(p,a)-dist(p,b))[0];if(target){p.relicCD=2.7;const aim=bodyAim(target);shot(g,p.x,p.y,Math.atan2(aim.y-p.y,aim.x-p.x),355,315,12+p.lv*1.7,elementColor('fire'),{element:'fire',r:7});}}

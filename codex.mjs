@@ -1,9 +1,9 @@
-import * as C from './core.mjs?v=17';
+import * as C from './core.mjs?v=18';
 
 const sections={
  relics:{label:'遺物',note:'持っているだけで働く。エリートの宝箱から、ときどき見つかる。'},
- weapons:{label:'武器',note:'同じ武器でも等級・希少度・装備効果によって性能は変わる。'},
- armor:{label:'防具',note:'表示は等級1の性能。耐性がマイナスの属性からは、受けるダメージが増える。'},
+ weapons:{label:'武器',note:'同じ武器でも装備Lv・レア度・装備効果によって性能は変わる。'},
+ armor:{label:'防具',note:'表示は装備Lv 1の性能。耐性がマイナスの属性からは、受けるダメージが増える。'},
  mobs:{label:'雑魚敵',note:'敵の攻撃と対処の手がかり。色だけでなく、動きと予兆にも注目。'},
  elites:{label:'エリート',note:'毎分現れる強敵。倒すとレア宝箱、ときどき遺物が手に入る。'},
  bosses:{label:'ボス',note:'5分・10分・15分に鐘が鳴る。小地図の下で次のボスの弱点を確認できる。'}

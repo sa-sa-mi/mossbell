@@ -591,3 +591,23 @@ h3{color:#d8e3e3;font-size:14px}
 .codex-enemy .codex-emblem{flex-basis:66px;width:66px;height:55px;align-self:center}
 .enemy-portrait{display:block;width:100%;height:auto;border:1px solid #6c829077;border-radius:4px;background:radial-gradient(ellipse,#677c8a60,#172430 80%)}
 @media(max-height:440px){.codex-enemy .codex-emblem{flex-basis:56px;width:56px;height:47px}}
+
+.hudright .pausebtn{position:relative}
+.hudright .pausebtn.pause-attention{border-color:#f5d18c;background:#4b432c;color:#fff2c3;box-shadow:0 0 11px #f6d27b80;animation:journal-ready 1.55s alternate ease-in-out infinite}
+.hudright .pausebtn.pause-fresh{border-color:#a5d5e4;box-shadow:0 0 8px #a5d5e46b}
+@keyframes journal-ready{to{box-shadow:0 0 17px #f6d27bbf}}
+#pauseCue{position:absolute;right:-6px;bottom:-6px;min-width:16px;padding:1px 3px;background:#e9cd90;color:#24201c;border:1px solid #584e3f;border-radius:9px;font:800 10px/1.15 system-ui}
+.pause-fresh #pauseCue{background:#bddfe8}
+.bag-kind .bag-unseen,.tile-new{color:#bce4ef}
+.tile-new{position:absolute;right:3px;top:2px;background:#182633e8;border-radius:2px;font-size:8px;padding:0 2px;line-height:1.2}
+.bag-tile:has(.tile-element) .tile-new{right:auto;left:4px}
+.bag-tile:has(.tile-element):has(.tile-favorite) .tile-new{left:15px}
+#overlay:has(.boss-clear-banner){background:radial-gradient(ellipse,#17182140,#13121aab)}
+.boss-clear-banner{text-align:center;min-width:min(445px,91%);padding:21px 16px 17px;color:#fcf0d2;background:linear-gradient(90deg,transparent,#211c28ed 13% 87%,transparent);text-shadow:0 3px 7px #1a1219;animation:banner-arrive .24s ease-out both}
+.boss-clear-banner .eyebrow{color:#dec291;font-weight:850}
+.boss-clear-banner h2{margin:4px 0 5px;font:900 clamp(25px,6vw,54px)/1.1 var(--serif);letter-spacing:.045em}
+.boss-clear-banner p{margin:4px 0 11px;color:#ead3a5;font-size:clamp(13px,2.4vw,19px)}
+.boss-clear-bell{display:block;color:#f2c582;font-size:13px;margin:0 0 5px}
+.boss-clear-divider{height:1px;width:85%;margin:auto;background:linear-gradient(90deg,transparent,#e3bf80,transparent)}
+@keyframes banner-arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.hudright .pausebtn.pause-attention,.boss-clear-banner{animation:none}}
