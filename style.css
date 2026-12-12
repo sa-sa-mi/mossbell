@@ -611,3 +611,63 @@ h3{color:#d8e3e3;font-size:14px}
 .boss-clear-divider{height:1px;width:85%;margin:auto;background:linear-gradient(90deg,transparent,#e3bf80,transparent)}
 @keyframes banner-arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.hudright .pausebtn.pause-attention,.boss-clear-banner{animation:none}}
+
+/* Touch journal: fixed headers and actions; only the item grid and longer
+   descriptions can scroll. Keep the three skill slots above perk text. */
+@media(orientation:landscape) and (max-height:540px){
+ .touch-mode .kit-panel{-webkit-text-size-adjust:100%;text-size-adjust:100%;padding:6px 8px}
+ .touch-mode .kit-panel .journal-nav{margin-bottom:4px}
+ .touch-mode .kit-panel .tabrow .tab{min-height:34px;padding-block:3px;font-size:11px}
+ .touch-mode .kit-panel .journal-icons .journal-icon{width:32px;height:34px;min-height:34px}
+ .touch-mode .kit-panel .journal-icons svg{width:17px;height:17px}
+ .touch-mode .kit-panel .kit-bag{display:flex;flex-direction:column;overflow:hidden;gap:3px;min-height:0}
+ .touch-mode .kit-bag .bag-kinds,.touch-mode .kit-bag .bulk-line,.touch-mode .kit-bag .bulk-actions{flex:none;margin:0}
+ .touch-mode .kit-bag .bag-kind,.touch-mode .bulk-line .btn,.touch-mode .bulk-actions .btn{min-height:28px;line-height:1.15;padding:2px 5px;font-size:10px}
+ .touch-mode .kit-bag .bulk-actions{padding:0;gap:3px}
+ .touch-mode .kit-panel .kit-grid{flex:1 1 0;min-height:0;max-height:none;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,56px),1fr));gap:3px;scrollbar-width:thin}
+ .touch-mode .kit-grid .bag-tile{min-height:48px;padding:2px;line-height:1.15;gap:0}
+ .touch-mode .kit-grid .bag-tile :is(b,small){font-size:9px;flex:none}
+ .touch-mode .kit-grid .bag-tile .gear-icon{width:13px;height:13px}
+ .touch-mode .kit-panel .gear-detail{flex:none;margin-top:0;padding:4px;min-width:0}
+ .touch-mode .gear-detail .gear-copy{max-height:clamp(28px,14dvh,58px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+ .touch-mode .kit-panel .gear-copy h3{font-size:11px;line-height:1.2;margin:0 0 2px}
+ .touch-mode .kit-panel .gear-copy .tag{font-size:8px;padding:0 3px}
+ .touch-mode .kit-panel .gear-copy p{font-size:10px;line-height:1.3;margin:2px 0}
+ .touch-mode .kit-panel .gear-actions{display:flex;flex-wrap:wrap;gap:3px;padding-top:3px}
+ .touch-mode .kit-panel .gear-actions .btn{min-height:31px;padding:2px 5px;line-height:1.15;font-size:10px}
+ .touch-mode .kit-stat .btn{min-height:32px;min-width:30px;padding:0 3px;font-size:11px}
+ .touch-mode .kit-stat{font-size:11px}
+ .touch-mode .kit-stat span small{font-size:8px}
+ .touch-mode .kit-equipment .equip-cell{min-height:30px}
+ .touch-mode .kit-equipment .equip-cell .gear-icon{width:15px;height:15px}
+ .touch-mode .kit-equipment .equip-cell b,.touch-mode .kit-equipment .equip-cell small{font-size:9px}
+ .touch-mode .kit-panel [data-journal="skills"]{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+ .touch-mode .kit-panel :is(.skill-slots,.skill-perks){flex:none}
+ .touch-mode .kit-panel .skill-slots{order:-1;gap:3px}
+ .touch-mode .kit-panel .skill-slots .listrow{padding:3px 5px;gap:6px;min-height:35px}
+ .touch-mode .kit-panel .skill-slots .listrow b{font-size:11px;line-height:1.28}
+ .touch-mode .kit-panel .skill-slots .listrow small{font-size:10px;line-height:1.35;margin:1px 0 0}
+ .touch-mode .kit-panel .skill-slots select{min-height:32px;padding:2px 5px;font-size:12px;max-width:42%}
+ .touch-mode .kit-panel .skill-perks{display:flex;flex-direction:column;gap:3px}
+ .touch-mode .kit-panel .skill-perks .perk-chip{font-size:10px;line-height:1.4;margin:0;padding:3px 5px}
+ .touch-mode .kit-panel [data-journal="relics"] .listrow{padding:3px 5px;gap:6px}
+ .touch-mode .kit-panel [data-journal="relics"] .listrow .relic-badge{width:21px;height:21px;font-size:13px}
+ .touch-mode .kit-panel [data-journal="relics"] .listrow small{font-size:10px;line-height:1.4}
+}
+.bag-tools{display:contents}
+@media(orientation:landscape) and (max-height:540px){
+ .touch-mode .kit-bag>h3{margin:0}
+ .touch-mode .kit-bag .bag-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;flex:none;align-items:center}
+ .touch-mode .kit-bag .bag-tools.selecting{grid-template-columns:minmax(0,1fr)}
+ .touch-mode .kit-bag .bag-tools>.bulk-actions{flex-wrap:wrap}
+ .touch-mode .kit-bag .bag-tools:not(.selecting) .bulk-line small{display:none}
+ .touch-mode .kit-bag .bag-kind small{display:inline-block}
+}
+@media(orientation:landscape) and (max-height:285px){
+ .touch-mode .gear-detail .gear-copy{max-height:29px}
+}
+@media(orientation:landscape) and (max-height:285px){
+ .touch-mode .kit-panel{padding-block:4px}
+ .touch-mode .kit-panel .kit-bag{padding-block:3px;gap:2px}
+ .touch-mode .kit-panel .gear-detail{padding-block:3px}
+}
