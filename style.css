@@ -574,3 +574,16 @@ h3{color:#d8e3e3;font-size:14px}
  .touch-mode .guide-card h3{font-size:13px}
  .touch-mode .guide-card p{font-size:12px;line-height:1.55}
 }
+
+.bag-kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0 0 5px}
+.kit-bag .bag-kind{min-width:0;padding-inline:4px;white-space:normal}
+.bag-kind[aria-pressed="true"]{border-color:#d3bc8e;background:#364a56;color:#f3ead4}
+.bag-kind small{font-size:.84em;color:#c5d8dd}
+.bag-empty{grid-column:1/-1;margin:4px;color:var(--muted);font-size:12px;line-height:1.45}
+@media(orientation:landscape) and (max-height:540px){
+ .touch-mode .kit-bag .bag-kind{min-height:36px}
+ .touch-mode .kit-bag .bag-kinds{gap:3px;margin-bottom:4px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .touch-mode .kit-bag>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}

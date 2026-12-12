@@ -1,13 +1,13 @@
-import * as C from './core.mjs?v=14';
-import {art} from './art.mjs?v=14';
-import {codexPanel} from './codex.mjs?v=14';
+import * as C from './core.mjs?v=15';
+import {art} from './art.mjs?v=15';
+import {codexPanel} from './codex.mjs?v=15';
 const el=id=>document.getElementById(id), canvas=el('field'),view=art(canvas),ov=el('overlay'),map=el('map').getContext('2d');
 const bind=(id,fn)=>el(id).addEventListener('click',fn);
 const CAT=['近接','物理遠距離','魔法遠距離'], ST=['筋力','敏捷','知力','体力'];
 const marks={human:'灯',orc:'牙',elf:'角'};
 const SAVE='mossbell-hall-v1', CONT='mossbell-run-checkpoint-v1';
 const keys=new Set(), edge=new Set(), salvagePicks=new Set();
-let salvageMode=false,salvageConfirm=false,salvageReceipt='',previewRace='human',arsenalKind=0,codexKind='relics',helpBack='home';
+let salvageMode=false,salvageConfirm=false,salvageReceipt='',previewRace='human',arsenalKind=0,codexKind='relics',helpBack='home',bagKind='w';
 const clearSalvage=()=>{salvageMode=salvageConfirm=false;salvagePicks.clear();salvageReceipt='';};
 let hudCache={},g=null,screen='home',tab='kit',race=null,seed=0,cards=[],merchant=null,held=false,mouse=null,directional=false,stick={x:0,y:0},touchFire=false,usedTouch=matchMedia('(pointer: coarse)').matches,last=performance.now(),mapEvery=0,time=0,acc=0,storeNotice='',savedWin=false,bagPick='';
 function makeSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]||1;}
@@ -77,18 +77,21 @@ function modsText(it){
  const a=C.armorMods(it);return [...a.stats.flatMap((v,i)=>v?[C.STAT[i]+' +'+v]:[]),...(a.def?['防御 +'+a.def]:[]),...(a.xp?['経験値 +'+pct(a.xp)+'%']:[]),...(a.haste?['攻撃速度 +'+pct(a.haste)+'%']:[])].join(' ・ ')+(a.res&&Object.values(a.res).some(v=>v)?'<br>耐性：'+resistText(a.res):'');
 }
 function kitScreen(p){
- const [type,ref]=(bagPick||'w:'+p.equip).split(':'),index=+ref;
+ const [type,ref]=(bagPick||(bagKind==='w'?'w:'+p.equip:'a:0')).split(':'),index=+ref;
  const bonus=C.armorBonuses(p),current=C.weapon(p),item=type==='a'?p.armory[index]:type==='e'?p.gear[ref]:p.bag[index];
- const armor=item&&C.ARMOR[item.k],weapon=item&&C.WEAPONS[item.k],selection=item?type+':'+ref:'w:'+p.equip;
- const list=[
-  ...p.bag.map((it,i)=>[it,'w:'+i,C.WEAPONS[it.k][0],it.k,i===p.equip?'装備中':'段 '+it.t,['common','uncommon','rare','epic'][it.rarity||0]]),
-  ...p.armory.map((it,i)=>[it,'a:'+i,C.ARMOR[it.k][0],C.ARMOR[it.k][1],'段 '+it.t,['common','uncommon','rare'][it.t-1]])
- ];
+ const armor=item&&C.ARMOR[item.k],weapon=item&&C.WEAPONS[item.k],selection=item?type+':'+ref:'';
+ const list=bagKind==='w'?
+  p.bag.map((it,i)=>[it,'w:'+i,C.WEAPONS[it.k][0],it.k,i===p.equip?'装備中':'段 '+it.t,['common','uncommon','rare','epic'][it.rarity||0]]):
+  p.armory.map((it,i)=>[it,'a:'+i,C.ARMOR[it.k][0],C.ARMOR[it.k][1],'段 '+it.t,['common','uncommon','rare'][it.t-1]]);
  const tiles=list.map(([it,id,display,icon,label,rarity])=>{
   const selected=salvageMode?salvagePicks.has(id):id===selection;
   return '<button class="bag-tile" data-act="'+(salvageMode?'pickbreak':'inspect')+'" data-v="'+id+'" data-item="'+id+'" data-tier="'+rarity+'" aria-pressed="'+selected+'" '+(salvageMode&&!canBreak(p,id)?'disabled':'')+' title="'+display+'">'+slotIcon(icon)+(it.favorite?'<span class="tile-favorite" role="img" aria-label="お気に入り">★</span>':'')+'<b>'+display+'</b><small class="item-kind">'+(id[0]==='w'?'武器 · '+C.STAT[C.WEAPONS[it.k][2]]:'防具 · '+C.ARMOR_SLOTS[C.ARMOR[it.k][1]])+'</small><small>'+label+'</small>'+((id[0]==='w'&&weaponElement(it)!=='neutral')?'<i class="tile-element" style="color:'+safe(elementInfo(weaponElement(it)).color)+'">'+safe(elementInfo(weaponElement(it)).icon)+'</i>':'')+'</button>';
  }).join('');
  const chosen=[...salvagePicks].filter(id=>canBreak(p,id)),amount=chosen.reduce((n,id)=>n+breakValue(p,id),0);
+ const bagTabs='<div class="bag-kinds" role="group" aria-label="手荷物の分類">'+[['w','武器',p.bag.length],['a','防具',p.armory.length]].map(([id,label,n])=>{
+  const count=chosen.filter(it=>it[0]===id).length;
+  return '<button type="button" class="btn mini bag-kind" data-act="bagkind" data-v="'+id+'" aria-pressed="'+(bagKind===id)+'">'+label+' <small>'+n+'/24</small>'+(salvageMode&&count?' <small>選択 '+count+'</small>':'')+'</button>';
+ }).join('')+'</div>';
  const bulk=salvageMode?'<div class="bulk-line"><small>選択 '+chosen.length+'件 ・ 銀貨 +'+amount+'</small></div><div class="actions bulk-actions">'+(salvageConfirm?button('確定して分解','breaknow','','mini danger'):('<button class="btn mini danger" data-act="breakreview" '+(!chosen.length?'disabled':'')+'>まとめて分解</button>'))+button('選択をやめる','breakcancel','','mini quiet')+'</div>':'<div class="bulk-line">'+button('複数選択','breakmode','','mini quiet')+'<small>'+(salvageReceipt||(!usedTouch?'右クリックで個別に分解':''))+'</small></div>';
  const favorite=item?'<button class="btn mini quiet favorite-toggle" aria-pressed="'+!!item.favorite+'" data-act="favorite" data-v="'+selection+'">'+(item.favorite?'★ お気に入り解除':'☆ お気に入り')+'</button>':'';
  const inspect=armor?'<h3>'+armor[0]+' '+tag('防具 ・ '+C.ARMOR_SLOTS[armor[1]]+' ・ 段 '+item.t)+'</h3><p class="journal">'+modsText(item)+'</p><div class="actions">'+(type==='e'?button('外す','unequiparmor',ref,'mini quiet'):button('装備','equiparmor',index,'mini primary')+(!item.favorite?button('分解 +'+C.gearValue(item),'salvagearmor',index,'mini danger'):''))+favorite+'</div>':
@@ -96,7 +99,7 @@ function kitScreen(p){
  const eq='<button class="equip-cell" data-act="inspect" data-v="w:'+p.equip+'" aria-pressed="'+(selection==='w:'+p.equip)+'">'+slotIcon(current.k)+'<span><small>武器</small><b>'+C.WEAPONS[current.k][0]+'</b></span></button>'+
   Object.entries(C.ARMOR_SLOTS).map(([k,label])=>{const it=p.gear[k];return '<button class="equip-cell" data-act="inspect" data-v="e:'+k+'" aria-pressed="'+(selection==='e:'+k)+'" '+(!it?'disabled':'')+'>'+slotIcon(k)+'<span><small>'+label+'</small><b>'+(it?C.ARMOR[it.k][0]:'空き')+'</b></span></button>';}).join('');
  const stats=p.stats.map((n,i)=>'<div class="kit-stat"><span><b>'+C.STAT[i]+'</b><small>'+ST[i]+'</small></span><strong>'+C.effective(p,i)+(bonus.stats[i]?'<small title="装備による加算"> (+'+bonus.stats[i]+')</small>':'')+'</strong><div>'+[1,3].map(q=>'<button class="btn mini" aria-label="'+ST[i]+'を'+q+'上げる" data-act="stat" data-v="'+i+':'+q+'" '+(p.points<q?'disabled':'')+'>＋'+q+'</button>').join('')+'</div></div>').join('');
- return '<div class="kit-layout"><section class="kit-bag" aria-label="手荷物"><h3>手荷物 <small>武器 '+p.bag.length+'/24 ・ 防具 '+p.armory.length+'/24</small></h3>'+bulk+'<div class="bag-grid kit-grid" data-scroll="bag">'+tiles+'</div><div class="gear-detail" aria-label="選択中の装備">'+(salvageMode?(salvageConfirm?'<p class="journal">選んだ '+chosen.length+' 件を分解する。装備中・お気に入りの品は対象外。</p>':'<p class="journal">分解する品を選択。お気に入りは保護されます。</p>'):inspect)+'</div></section><section class="kit-profile" aria-label="装備と能力"><div class="kit-abilities"><h3>能力 <small>未使用 '+p.points+'点</small></h3><div class="kit-stats">'+stats+'</div></div><div class="kit-profile-scroll" data-scroll="profile"><div class="kit-equipment"><h3>装備</h3><div class="equip-grid">'+eq+'</div></div><div class="kit-footnotes"><p class="kit-summary">HP '+Math.ceil(p.hp)+' / '+C.maxHP(p)+' ・ 防御 '+C.def(p).toFixed(1)+' ・ 経験値 +'+pct(bonus.xp)+'% ・ 攻撃速度 +'+pct(bonus.haste)+'%<br>次のレベルまで '+Math.ceil(C.xpNeed(p.lv)-p.xp)+' XP</p><p class="kit-summary kit-resist">耐性：'+(resistText(C.playerResists?.(p))||'なし')+'</p></div></div></section></div>';
+ return '<div class="kit-layout"><section class="kit-bag" aria-label="手荷物"><h3>手荷物</h3>'+bagTabs+bulk+'<div class="bag-grid kit-grid" data-scroll="bag-'+bagKind+'" aria-label="'+(bagKind==='w'?'武器':'防具')+'の一覧">'+(tiles||'<p class="bag-empty">'+(bagKind==='w'?'手荷物に武器がない。':'手荷物に防具がない。装備中の防具は右の装備欄で確認できる。')+'</p>')+'</div><div class="gear-detail" aria-label="選択中の装備">'+(salvageMode?(salvageConfirm?'<p class="journal">武器 '+chosen.filter(it=>it[0]==='w').length+' 件、防具 '+chosen.filter(it=>it[0]==='a').length+' 件を分解する。装備中・お気に入りの品は対象外。</p>':'<p class="journal">分解する品を選択。お気に入りは保護されます。</p>'):inspect)+'</div></section><section class="kit-profile" aria-label="装備と能力"><div class="kit-abilities"><h3>能力 <small>未使用 '+p.points+'点</small></h3><div class="kit-stats">'+stats+'</div></div><div class="kit-profile-scroll" data-scroll="profile"><div class="kit-equipment"><h3>装備</h3><div class="equip-grid">'+eq+'</div></div><div class="kit-footnotes"><p class="kit-summary">HP '+Math.ceil(p.hp)+' / '+C.maxHP(p)+' ・ 防御 '+C.def(p).toFixed(1)+' ・ 経験値 +'+pct(bonus.xp)+'% ・ 攻撃速度 +'+pct(bonus.haste)+'%<br>次のレベルまで '+Math.ceil(C.xpNeed(p.lv)-p.xp)+' XP</p><p class="kit-summary kit-resist">耐性：'+(resistText(C.playerResists?.(p))||'なし')+'</p></div></div></section></div>';
 }
 function originPanel(){
  const r=C.RACES[previewRace],a=ancestry(previewRace);
@@ -112,7 +115,7 @@ function arsenalPanel(){
 function guidePanel(){
  const topics=[
   ['01','移動・攻撃・回避','PCは <b>WASD／矢印</b> で移動、マウスで狙い、<b>左クリック</b>で攻撃、<b>Space</b>で回避。スマホは横持ちで、左下をドラッグ。右下の<b>攻撃</b>をタップすると近い敵を自動で狙う。長押しで連続攻撃。近接なら敵に近づいてから。'],
-  ['02','宝箱を開けて、装備を替える','小地図の<b>◇が宝箱</b>、<b>△が行商人</b>。宝箱のすぐそばまで行き、<b>F</b>（スマホは右下の<b>「調べる」</b>）。拾った品は自動装備されない。手帳の<b>「装備・能力」→ 手荷物 → 品を選ぶ → 装備</b>。武器は攻撃用、防具は部位ごとに装備できる。'],
+  ['02','宝箱を開けて、装備を替える','小地図の<b>◇が宝箱</b>、<b>△が行商人</b>。宝箱のすぐそばまで行き、<b>F</b>（スマホは右下の<b>「調べる」</b>）。拾った品は自動装備されない。手帳の<b>「装備・能力」→ 手荷物の「武器」か「防具」→ 品を選ぶ → 装備</b>。武器は攻撃用、防具は部位ごとに装備できる。'],
   ['03','レベルアップしたら能力点を振る','敵を倒すと経験値が直接入り、1レベルにつき<b>能力点が3点</b>たまる。<b>Esc</b>（スマホは右上の<b>Ⅱ</b>）で手帳を開き、<b>「装備・能力」→ 能力の＋1／＋3</b>。振らずに貯めてもいい。迷ったら、武器の<b>適正</b>に振るか、倒されやすければVITに。<br><b>STR 筋力</b>：大剣など。<b>AGI 敏捷</b>：弓・双剣などと移動。<b>INT 知力</b>：杖など。<b>VIT 体力</b>：最大HPと防御。適正は装備条件ではなく、その武器の威力が伸びる能力。'],
   ['04','固有技とスキルは別枠','<b>固有技</b>は種族ごとに最初から使える専用の技。<b>R</b>（スマホは<b>固有</b>）で発動し、再使用まで待つ。<b>アクティブスキル</b>は<b>Q／E</b>（スマホは<b>Ⅰ／Ⅱ</b>）で使う。<b>パッシブ</b>は装備中ずっと働く。手帳の<b>「スキル」</b>で技の効果や残りの装備枠を確認し、覚えた技を付け替えられる。'],
   ['05','行商人・レア宝箱','不要な装備は手荷物で<b>分解</b>して銀貨に。残したい品は<b>☆ お気に入り</b>で保護。行商人では武器・防具・薬湯を買え、鍛造や品揃えの入れ替えもできる。毎分登場する<b>エリート</b>はレア宝箱を落とし、ときどき装備枠を使わない<b>遺物</b>も手に入る。'],
@@ -130,7 +133,7 @@ function drawMenu(focus=false){
  setHUD(!!g&&['play','menu','trade','choose'].includes(screen));
  if(screen==='play'){show('');return;}
  if(screen==='home'){
-  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘が鳴るまで、森は眠らない。<br>武器を手に取り、次の一振りで道を選べ。</p><div class="actions">'+(savedCheckpoint()?button('鐘の続きから','load','','primary'):'')+button('旅を始める','start','',savedCheckpoint()?'quiet':'primary')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">三つの鐘 · ソロ15分 · PC / スマホ横持ち · 試遊版 14</div></div>');
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘が鳴るまで、森は眠らない。<br>武器を手に取り、次の一振りで道を選べ。</p><div class="actions">'+(savedCheckpoint()?button('鐘の続きから','load','','primary'):'')+button('旅を始める','start','',savedCheckpoint()?'quiet':'primary')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">三つの鐘 · ソロ15分 · PC / スマホ横持ち · 試遊版 15</div></div>');
  }else if(screen==='race'){
   show(originPanel());
  }else if(screen==='starter'){
@@ -182,7 +185,7 @@ function act(k,v){let p=g?.p;
  if(k==='home'){g=null;change('home');}
  if(k==='mute'){mute=!mute;try{localStorage.setItem('mossbell-mute',String(mute));}catch{}drawMenu();}
  if(k==='abandon'){discardCheckpoint();g=null;change('home');}
- if(k==='load'){const o=savedCheckpoint();if(o){const s=C.newRun(o.race,C.weapon(o.p).k,o.seed);s.saved=o;g=C.retry(s);view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;change('play');}}
+ if(k==='load'){const o=savedCheckpoint();if(o){const s=C.newRun(o.race,C.weapon(o.p).k,o.seed);s.saved=o;g=C.retry(s);bagPick='';bagKind='w';view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;change('play');}}
  if(k==='start'||k==='restart'){g=null;change('race');}
  if(k==='help'){helpBack=screen==='menu'?'menu':'home';change('help');}
  if(k==='helpback'&&screen==='help')change(helpBack);
@@ -196,7 +199,7 @@ function act(k,v){let p=g?.p;
  }
  if(k==='armtab'&&CAT[+v]){arsenalKind=+v;drawMenu();const a=ov.querySelector('.arm-list');if(a)a.scrollTop=0;if(!usedTouch)ov.querySelector('[data-act=armtab][aria-selected=true]')?.focus({preventScroll:true});}
  if(k==='race'&&C.RACES[v]){race=v;seed=makeSeed();cards=C.starters(seed);change('starter');}
- if(k==='weapon'&&cards.includes(v)){g=C.newRun(race,v,seed);bagPick='';view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;merchant=null;change('play');sound('bell');}
+ if(k==='weapon'&&cards.includes(v)){g=C.newRun(race,v,seed);bagPick='';bagKind='w';view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;merchant=null;change('play');sound('bell');}
  if(k==='tab'){clearSalvage();tab=v;drawMenu();ov.querySelector('[data-act="tab"][data-v="'+v+'"]')?.focus({preventScroll:true});}
  if(k==='stat'){
   const [i,num]=v.split(':').map(Number);
@@ -222,7 +225,11 @@ function act(k,v){let p=g?.p;
  if(k==='favorite'&&screen==='menu'&&tab==='kit'&&!salvageMode&&C.toggleFavorite(g,v)){
   drawMenu();ov.querySelector('[data-act="favorite"]')?.focus({preventScroll:true});
  }
- if(k==='inspect'){bagPick=v;drawMenu();ov.querySelector('[data-act=inspect][data-v="'+v+'"]')?.focus({preventScroll:true});}
+ if(k==='bagkind'&&screen==='menu'&&tab==='kit'&&(v==='w'||v==='a')&&v!==bagKind){
+  bagKind=v;bagPick='';drawMenu();
+  if(!usedTouch)ov.querySelector('.bag-kind[aria-pressed="true"]')?.focus({preventScroll:true});
+ }
+ if(k==='inspect'){bagPick=v;bagKind=v.startsWith('w:')?'w':'a';drawMenu();if(!usedTouch)ov.querySelector('[data-act=inspect][data-v="'+v+'"]')?.focus({preventScroll:true});}
  if(k==='equip'||k==='salvage'||k==='equiparmor'||k==='salvagearmor'||k==='unequiparmor'){
   let ok=false;
   if(k==='equip')ok=C.equip(g,+v);
