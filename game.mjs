@@ -1,20 +1,22 @@
-import * as C from './core.mjs?v=21';
-import {art} from './art.mjs?v=21';
-import {codexPanel} from './codex.mjs?v=21';
-import {createSoundEngine} from './sound.mjs?v=21';
-import * as S from './story.mjs?v=21';
-import * as E from './story-economy.mjs?v=21';
-import {storyIntro,storyHelp,storyView,forestEnd} from './story-ui.mjs?v=21';
+import * as C from './core.mjs?v=22';
+import {art} from './art.mjs?v=22';
+import {codexPanel} from './codex.mjs?v=22';
+import {createSoundEngine} from './sound.mjs?v=22';
+import * as S from './story.mjs?v=22';
+import * as E from './story-economy.mjs?v=22';
+import {storyIntro,storyHelp,storyView,storyPouch,forestEnd} from './story-ui.mjs?v=22';
+import {storyMapView,storyPinStyle} from './story-map.mjs?v=22';
 const el=id=>document.getElementById(id), canvas=el('field'),view=art(canvas),ov=el('overlay'),map=el('map').getContext('2d');
 const bind=(id,fn)=>el(id).addEventListener('click',fn);
 const CAT=['近接','物理遠距離','魔法遠距離'], ST=['筋力','敏捷','知力','体力'];
 const marks={human:'灯',orc:'牙',elf:'角'};
 const SAVE='mossbell-hall-v1', CONT='mossbell-run-checkpoint-v1', STORY_SAVE='mossbell-forest-story-v1';
 let entryMode='run',storyScreen='camp',storyFeedback='',storyReturn='play',storyHelpBack='menu',saveElapsed=0,storyRematch='';
+const storyUI={forgeGroup:'weapon',recipe:'',material:''};
 const keys=new Set(), edge=new Set(), salvagePicks=new Set();
 let salvageMode=false,salvageConfirm=false,salvageReceipt='',previewRace='human',arsenalKind=0,codexKind='relics',helpBack='home',bagKind='w';
 const clearSalvage=()=>{salvageMode=salvageConfirm=false;salvagePicks.clear();salvageReceipt='';};
-let bossBannerTime=0;
+let bossBannerTime=0,lastStoryCue=null;
 const unseenCount=items=>items.reduce((n,it)=>n+Number(!!it.unseen),0);
 let hudCache={},g=null,screen='home',tab='kit',race=null,seed=0,cards=[],merchant=null,held=false,mouse=null,directional=false,stick={x:0,y:0},touchFire=false,usedTouch=matchMedia('(pointer: coarse)').matches,last=performance.now(),mapEvery=0,time=0,acc=0,storeNotice='',savedWin=false,bagPick='';
 function makeSeed(){return crypto.getRandomValues(new Uint32Array(1))[0]||1;}
@@ -42,7 +44,7 @@ function writeStory(){
  catch{storyFeedback='セーブできませんでした。ブラウザの保存設定や空き容量を確認してください。';return false;}
 }
 function startStory(next){
- if(!next)return;g=next;tab='kit';bagPick='';bagKind='w';storyFeedback='';saveElapsed=0;
+ if(!next)return;g=next;tab='kit';bagPick='';bagKind='w';storyFeedback='';saveElapsed=0;Object.assign(storyUI,{forgeGroup:'weapon',recipe:'',material:''});
  view.cam.x=g.p.x;view.cam.y=g.p.y;change(g.state==='dead'?'storydead':'play');
 }
 function openStory(which,back='play'){
@@ -162,16 +164,16 @@ function drawMenu(focus=false){
  if(screen==='play'){show('');return;}
  if(screen==='bossclear'){
   const b=g.bossCleared;
-  show('<div class="boss-clear-banner" role="status" aria-live="polite"><span class="boss-clear-bell" aria-hidden="true">◆</span><div class="eyebrow">'+(g.story?'第一章 · 森':'第'+['一','二','三'][b.bell-1]+'の鐘')+'</div><h2>BOSS DEFEATED</h2><p>'+safe(b.name)+'を撃破</p><div class="boss-clear-divider" aria-hidden="true"></div></div>');
+  show('<div class="boss-clear-banner" role="status" aria-live="polite"><span class="boss-clear-bell" aria-hidden="true">◆</span><div class="eyebrow">'+(g.story?'第一章 · 森':'第'+['一','二','三'][b.bell-1]+'の鐘')+'</div><h2>BOSS DEFEATED</h2><p>'+safe(b.name)+'を撃破</p>'+(g.story&&b.detail?'<p class="story-clear-reward">'+safe(b.detail)+'</p>':'')+'<div class="boss-clear-divider" aria-hidden="true"></div></div>');
  }else if(screen==='home'){
   const saved=savedCheckpoint();
-  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘に挑むか、木刀一本で森を旅するか。</p><div class="hero-modes"><div><span class="eyebrow">STORY / 第一章</span>'+button('ストーリー','storyintro','','primary')+'</div><div><span class="eyebrow">ROGUELIKE / 15分</span>'+button('15分ラン','start','')+(saved?button('鐘の続きから','load','','quiet'):'')+'</div></div><div class="actions">'+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 21</div></div>');
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘に挑むか、木刀一本で森を旅するか。</p><div class="hero-modes"><div><span class="eyebrow">STORY / 第一章</span>'+button('ストーリー','storyintro','','primary')+'</div><div><span class="eyebrow">ROGUELIKE / 15分</span>'+button('15分ラン','start','')+(saved?button('鐘の続きから','load','','quiet'):'')+'</div></div><div class="actions">'+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 22</div></div>');
  }else if(screen==='storyintro'||screen==='storyreplace'){
   const saved=readStory();show(storyIntro(!!saved,screen==='storyreplace',saved?'セーブ：レベル '+saved.p.lv+(saved.story.flags.forest?' ・ 第一章クリア済み':''):''));
  }else if(screen==='storyhelp'){
   show(storyHelp());
  }else if(screen==='storymenu'){
-  show(storyView(g,storyScreen,E,C,S,storyFeedback,storyReturn,storyRematch));
+  show(storyScreen==='map'?storyMapView(g,C,S,storyFeedback,storyReturn):storyView(g,storyScreen,E,C,S,storyFeedback,storyReturn,storyRematch,{...storyUI,iconFor:slotIcon}));
  }else if(screen==='storyrespec'){
   show(panel('BUILD RESET','ビルドを振り直す？','リセットポーションを1個使います。装備は失いません。','',button('やめる','storytab','builds','quiet')+button('ポーションを使う','storyrespec','','primary')));
  }else if(screen==='storydead'){
@@ -201,12 +203,7 @@ function drawMenu(focus=false){
    journalIcon('resume','旅に戻る','M6 6l12 12M6 18 18 6')+'</div>';
   let b='<div class="journal-nav"><div class="tabrow" role="tablist">'+active.map((k,i)=>'<button class="tab" role="tab" aria-selected="'+(tab===k)+'" data-act="tab" data-v="'+k+'">'+labels[i]+'</button>').join('')+'</div>'+toolbar+'</div><div class="journal-tab-content" role="tabpanel" data-scroll="journal-'+tab+'" data-journal="'+tab+'">';
   if(tab==='kit')b+=kitScreen(p);
-  if(tab==='materials'&&g.story){
-   const eco=E.initEconomy(g);
-   b+='<div class="rows"><p class="journal">素材ポーチ '+E.materialSlots(eco.pack)+'/'+E.MATERIAL_CAP+'枠 ・ 同じ素材は'+E.STACK_SIZE+'個まで1枠</p>'+
-    (Object.entries(eco.pack).map(([id,n])=>'<div class="listrow"><div class="info"><b>'+safe(E.MATERIALS[id]?.name??id)+' ×'+n+'</b><small>'+safe(E.MATERIALS[id]?.description??'')+'</small></div></div>').join('')||'<p class="journal">素材はまだありません。</p>')+
-    (E.isInCamp(g)?button('キャンプの設備','storytab','camp','quiet'):'')+'</div>';
-  }
+  if(tab==='materials'&&g.story)b+=storyPouch(g,E,storyUI.material);
   if(tab==='relics'){b+='<div class="rows">'+(p.relics.map(k=>'<div class="listrow"><span class="relic-badge">'+C.RELICS[k][2]+'</span><div class="info"><b>'+C.RELICS[k][0]+'</b><small>'+C.RELICS[k][1]+'</small></div></div>').join('')||(g.story?'<p class="journal">青く光る強敵の魔力結晶を金床で遺物にできる。</p>':'<p class="journal">遺物はエリートのレア宝箱に入っていることがある。</p>'))+'</div>';}
   if(tab==='skills'){const an=ancestry(p.race);b+='<div class="skill-perks"><p class="perk-chip">種族：'+an.passive+'<br>固有スキル：'+an.active+'（'+an.cooldown+'秒） ・ '+an.description+'</p>'+(p.job?'<p class="perk-chip">職の固有効果：'+C.PERKS[p.job]+'</p>':'')+'</div><div class="rows skill-slots">'+p.slots.map((k,i)=>'<div class="listrow"><div class="info"><b>'+['Q  アクティブ','E  アクティブ','パッシブ'][i]+'</b><small>'+(k?C.SKILLS[k][3]:'まだ装備していない')+'</small></div><select data-slot="'+i+'" aria-label="'+['Q','E','パッシブ'][i]+'のスキル"><option value="">―</option>'+p.known.filter(s=>C.SKILLS[s][1]===+(i===2)).map(s=>'<option value="'+s+'"'+(s===k?' selected':'')+'>'+C.SKILLS[s][0]+'</option>').join('')+'</select></div>').join('')+'</div>';}
   show(panel('PAUSED','旅人の手帳','LV '+p.lv+' ・ '+C.RACES[p.race][0]+' ・ '+(C.JOBS[p.job]?.[0]||'無職')+' ・ 銀貨 '+p.gold,b+'</div>',button('旅に戻る','resume','','primary')+button('遊び方','help','','quiet')+(g.story?button('マップ','storymap','','quiet')+button('セーブしてタイトル','storysavequit','','quiet'):button('旅を中断','quit','','quiet'))+button(mute?'音：オフ':'音：オン','mute','','quiet'),'kit-panel'));
@@ -252,10 +249,18 @@ function act(k,v){let p=g?.p;
  if(k==='storymap'&&g?.story){openStory('map',screen==='menu'?'menu':'play');return;}
  if(k==='storystop'&&screen==='storymenu'){change(v==='menu'?'menu':'play');return;}
  if(k==='storyhelpback'){change(storyHelpBack);return;}
- if(g?.story&&['storytab','storywarp','storydeposit','storywithdraw','storytakegear','storycraft','storybuy','storylearn','storypresetsave','storypresetload','storyrespecask','storyrespec','storyresummon'].includes(k)){
+ if(g?.story&&['storyforgegroup','storyrecipe','storymatinspect'].includes(k)){
+  if(k==='storyforgegroup'){storyUI.forgeGroup=v;storyUI.recipe='';}
+  if(k==='storyrecipe')storyUI.recipe=v;
+  if(k==='storymatinspect')storyUI.material=v;
+  storyFeedback='';drawMenu();
+  if(!usedTouch)[...ov.querySelectorAll('button[data-act="'+k+'"]')].find(b=>b.dataset.v===v)?.focus({preventScroll:true});
+  return;
+ }
+ if(g?.story&&['storytab','storywarp','storydeposit','storywithdraw','storywithdrawstack','storytakegear','storycraft','storybuy','storylearn','storypresetsave','storypresetload','storyrespecask','storyrespec','storyresummon'].includes(k)){
   if(k==='storytab'){if(screen==='menu')storyReturn='menu';storyScreen=v;storyFeedback='';change('storymenu');return;}
   if(k==='storyrespecask'){change('storyrespec');return;}
-  const out=k==='storywarp'?S.warpStory(g,v):k==='storydeposit'?E.depositMaterials(g):k==='storywithdraw'?E.withdrawMaterial(g,v,1):k==='storytakegear'?E.withdrawRewardGear(g,+v):
+  const out=k==='storywarp'?S.warpStory(g,v):k==='storydeposit'?E.depositMaterials(g):k==='storywithdraw'||k==='storywithdrawstack'?E.withdrawMaterial(g,v,k==='storywithdrawstack'?E.STACK_SIZE:1):k==='storytakegear'?E.withdrawRewardGear(g,+v):
    k==='storycraft'?E.craftStory(g,v):k==='storybuy'?E.buyStory(g,v):k==='storylearn'?E.learnStorySkill(g,v):
    k==='storypresetsave'?E.saveStoryPreset(g,'ビルド '+(+v+1),+v):k==='storypresetload'?E.loadStoryPreset(g,+v):
    k==='storyresummon'?S.startStoryRematch(g,v):E.respecStory(g);
@@ -435,14 +440,34 @@ function hud(dt){const p=g.p;
  const t=el('levelToast'),visible=screen==='play'&&g.levelCue>0;t.classList.toggle('lit',visible);t.setAttribute('aria-hidden',String(!visible));if(visible)cached('levelToast','<b>LEVEL UP</b> <span>LV '+p.lv+'　SP +3</span>');
  cached('relicStrip',p.relics.map(k=>'<span class="relic-badge" title="'+C.RELICS[k][0]+'">'+C.RELICS[k][2]+'</span>').join(''));
  el('waveTag').hidden=!(screen==='play'&&g.waveCue>0);if(g.waveCue>0)el('waveTag').textContent=g.entities.some(e=>(e.elite||e.k==='elite')&&!e.dead)?'強敵が接近':'群れが接近';
- el('bossArenaNote').hidden=!g.arena;el('bossArenaNote').textContent='鐘の結界内で戦う';
+ el('bossArenaNote').hidden=!g.arena;el('bossArenaNote').textContent=g.story?'ボスの結界内で戦う':'鐘の結界内で戦う';
  const  boss=g.entities.find(e=>e.boss&&!e.dead);el('identity').textContent='LV '+p.lv+'  ·  '+(C.JOBS[p.job]?.[0]||C.RACES[p.race][0]);el('pfp').textContent=ancestry(p.race).mark;el('hpFill').parentElement.classList.toggle('braced',p.brace>0);el('hpFill').style.width=(p.hp/C.maxHP(p)*100)+'%';el('hpValue').textContent=Math.ceil(p.hp)+' / '+C.maxHP(p);const xp=el('xpFill'),need=g.story?E.storyXpNeed(p.lv):C.xpNeed(p.lv);xp.style.width=(p.xp/need*100)+'%';xp.parentElement.setAttribute('aria-valuemax',need);xp.parentElement.setAttribute('aria-valuenow',Math.floor(p.xp));el('gold').textContent=p.gold;el('points').textContent=[p.points?'未使用SP '+p.points:'',news?'新着装備 '+news+'件':''].filter(Boolean).join(' ・ ')+(hints.length&&!usedTouch?' · Esc':'');
  const next=C.nextBoss?.(g),bellAt=(C.BELL_TIMES??[300,600,900])[g.phase]??900;
  el('clock').textContent=boss?'BOSS':g.story?'森':timefmt(bellAt-g.t);
  el('phaseLabel').textContent=g.story?'STORY / 第一章':boss?'鐘が鳴った':'次の鐘 '+(g.phase+1)+' / 3';
  el('storyMapBtn').hidden=!g.story||screen!=='play';
+ const pouch=el('storyCapacity');
+ pouch.hidden=!g.story;
+ if(g.story){
+  const n=E.materialSlots(E.initEconomy(g).pack),count=n+'/'+E.MATERIAL_CAP;
+  pouch.querySelector('b').textContent=count;pouch.classList.toggle('full',n>=E.MATERIAL_CAP);
+  pouch.setAttribute('aria-label','素材ポーチ '+n+' / '+E.MATERIAL_CAP+'枠');
+ }
  el('storyObjective').hidden=!g.story||screen!=='play';
  if(g.story)el('storyObjective').textContent=S.storyObjective(g);
+ const storyNotice=el('storyCue'),storyEvent=screen==='play'&&S.storyCue(g);
+ storyNotice.hidden=!storyEvent;
+ if(storyEvent){
+  const types={'quest-start':'サイドクエスト開始','quest-clear':'サイドクエスト達成','boss-start':'ボス出現','boss-clear':'ボス撃破','reward':'報酬獲得'};
+  storyNotice.dataset.kind=storyEvent.kind;
+  cached('storyCue','<small>'+safe(types[storyEvent.kind])+'</small><b>'+safe(storyEvent.title)+'</b><span>'+safe(storyEvent.detail)+'</span>');
+  if(storyEvent!==lastStoryCue){
+   lastStoryCue=storyEvent;
+   if(storyEvent.kind==='boss-start')sound('bell');
+   else if(storyEvent.kind==='quest-start')sound('soft');
+   else if(storyEvent.kind==='quest-clear'){sound('loot');writeStory();}
+  }
+ }
  el('bossHud').hidden=!boss;if(boss){el('bossName').textContent=boss.name;el('bossFill').style.width=Math.max(0,boss.hp/boss.max*100)+'%';}document.querySelectorAll('.clock-pips i').forEach((a,i)=>a.classList.toggle('on',i<g.phase));
  el('bossForecast').hidden=!next||!!g.story;
  if(next)cached('bossForecast','<small>'+safe(boss?'交戦中':'次のボス')+' ・ '+safe(next.name)+'</small><b>弱点 '+elementTag(next.weak)+'</b><small>使用 '+elementTag(next.element)+'　耐性 '+elementTag(next.resist)+'</small>');
@@ -466,9 +491,10 @@ function hud(dt){const p=g.p;
  mapEvery-=dt;if(mapEvery>0)return;mapEvery=.14;map.clearRect(0,0,144,105);map.fillStyle='#20202c';map.fillRect(0,0,144,105);
  const mark=(o,co,size,kind)=>{let x=5+o.x/C.WORLD.w*134,y=5+o.y/C.WORLD.h*95;map.beginPath();if(kind==='tri'){map.moveTo(x,y-size);map.lineTo(x+size,y+size);map.lineTo(x-size,y+size);map.closePath();}else if(kind==='diamond'){map.moveTo(x,y-size);map.lineTo(x+size,y);map.lineTo(x,y+size);map.lineTo(x-size,y);map.closePath();}else map.arc(x,y,size,0,Math.PI*2);map.fillStyle=co;map.fill();};
  if(g.story){
-  for(const q of g.story.places??[])if((q.kind==='waypoint'&&g.story.unlocked?.[({gateWarp:'gate',forestWarp:'forest'})[q.id]??q.id])||q.kind==='forge')mark(q,'#a9d4c3',3,'diamond');
+  for(const q of S.storyMapMarkers(g)){const {color,shape}=storyPinStyle(q);mark(q,color,q.type==='boss'?4:3,shape);}
+ }else{
+  for(const b of [...g.boxes,...g.drops])if(!b.open)mark(b,b.rare?'#b9a4f2':'#c7a46e',b.rare?3.3:2.2,'diamond');for(const m of g.merchants)mark(m,'#9ecbd1',3,'tri');if(boss)mark(boss,'#f38586',4,'diamond');mark(p,'#fff0cc',3.3);
  }
- for(const b of [...g.boxes,...g.drops])if(!b.open)mark(b,b.rare?'#b9a4f2':'#c7a46e',b.rare?3.3:2.2,'diamond');for(const m of g.merchants)mark(m,'#9ecbd1',3,'tri');if(boss)mark(boss,'#f38586',4,'diamond');mark(p,'#fff0cc',3.3);
 }
 function getInput(){
  const d=(a,b)=>keys.has(a)||keys.has(b);
@@ -487,7 +513,7 @@ function loop(now){const dt=Math.min(.09,(now-last)/1000);last=now;time+=dt;
  if(g&&screen==='play'&&!rotateBlocked){
    acc+=dt;while(acc>=1/60&&screen==='play'){const oldLV=g.p.lv,oldX=g.p.hp,oldZ=g.p.cd,oldBoss=g.entities.some(e=>e.boss&&!e.dead);const input=getInput();if(g.story){S.stepStory(g,1/60,input);saveElapsed+=1/60;if(saveElapsed>=18){if(!writeStory())saveElapsed=0;}}else C.step(g,1/60,input);edge.clear();acc-=1/60;
     if(g.p.lv>oldLV&&!g.bossCleared)sound('level');if(g.p.cd>oldZ+.025){fireUntil=0;sound(C.WEAPONS[C.weapon(g.p).k][1]?'fire':'slash');}if(g.p.hp<oldX)sound('hurt');
-    if(!oldBoss&&g.entities.some(e=>e.boss&&!e.dead))sound('bell');
+    if(!g.story&&!oldBoss&&g.entities.some(e=>e.boss&&!e.dead))sound('bell');
     if(g.bossCleared){if(g.state==='won'&&!g.story)remember();if(g.story)writeStory();bossBannerTime=1.5;sound(g.state==='won'||(g.story&&g.bossCleared.bell===2)?'finale':'clear');change('bossclear');}
     else if(g.state==='won'){remember();sound('finale');change('won');}
     else if(g.state==='dead')change(g.story?'storydead':'dead');
@@ -497,7 +523,7 @@ function loop(now){const dt=Math.min(.09,(now-last)/1000);last=now;time+=dt;
  impactAudio(dt);
  if(screen==='bossclear'&&!document.hidden&&(bossBannerTime-=dt)<=0){
   const cleared=g.bossCleared;g.bossCleared=null;
-  change(g.story?(g.story.flags.forest&&cleared.bell===2?'storywon':'play'):g.state==='won'?'won':g.state==='dead'?'dead':g.pending.length?'choose':'play');
+  change(g.story?(g.story.flags.forest&&cleared.bell===2&&!cleared.replay?'storywon':'play'):g.state==='won'?'won':g.state==='dead'?'dead':g.pending.length?'choose':'play');
  }
  hudIn+=dt;
  if(g&&!el('hud').hidden&&hudIn>=.045){hud(hudIn);hudIn=0;}

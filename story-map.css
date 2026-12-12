@@ -1,0 +1,76 @@
+/* Campaign-only encounter notices and forest map. */
+#storyCue{
+ position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 102px);transform:translateX(-50%);
+ z-index:3;pointer-events:none;text-align:center;min-width:min(232px,64vw);max-width:min(360px,70vw);
+ padding:7px 12px 8px;background:#14202cf5;border:1px solid #b3a0d2;border-radius:4px;
+ box-shadow:0 5px 15px #10151dbf,inset 0 1px #8f88a3;color:#f2e6d1;
+}
+#storyCue b,#storyCue small,#storyCue span{display:block}
+#storyCue small{color:#d0b9ec;letter-spacing:.12em;font-size:10px}
+#storyCue b{color:#f0e7d7;font-size:16px;margin:1px 0 3px}
+#storyCue span{font-size:12px;line-height:1.35}
+#storyCue[data-kind=quest-clear],#storyCue[data-kind=reward]{border-color:#c9bf89}
+#storyCue[data-kind=quest-clear] small,#storyCue[data-kind=reward] small{color:#f6db99}
+#storyCue[data-kind=boss-start],#storyCue[data-kind=boss-clear]{border-color:#d38f7a;top:calc(env(safe-area-inset-top) + 131px)}
+#storyCue[data-kind=boss-start] small,#storyCue[data-kind=boss-clear] small{color:#f8b4a0}
+.boss-clear-banner .story-clear-reward{font-size:clamp(11px,2vw,16px);max-width:290px;line-height:1.55;margin:6px auto;color:#f1d69c}
+
+.forest-map-panel .forest-map-grid{min-height:0}
+.forest-map-chart{position:relative;isolation:isolate;height:148px;overflow:hidden;border:1px solid #637e77;border-radius:4px;
+ background:radial-gradient(ellipse at 12% 46%,#56644f77,transparent 26%),repeating-linear-gradient(111deg,#516a5a08 0px 4px,#101b2577 6px 10px),linear-gradient(100deg,#34473c,#2f4143 64%,#263044);
+}
+.forest-map-chart>.map-zone-grid,.forest-map-chart>svg{position:absolute;inset:0;width:100%;height:100%}
+.map-zone-grid{display:flex}
+.map-zone-grid span{border-right:1px dashed #b0c0b82c}
+.forest-map-chart>svg path{fill:none;stroke:#d5c59788;stroke-width:1.35;stroke-dasharray:1.6 1.1}
+.map-wall{position:absolute;inset-block:0;width:2px;background:repeating-linear-gradient(#dc9a80aa 0px 3px,transparent 3px 7px)}
+.map-point{position:absolute;transform:translate(-50%,-50%);line-height:0}
+.map-point[data-map-point=player]{z-index:2}
+.map-icon{
+ display:inline-grid;place-items:center;width:17px;height:17px;color:var(--pin);border:1px solid currentColor;border-radius:4px;
+ font:700 12px/1 system-ui,sans-serif;font-style:normal;background:#1b2635;box-shadow:0 1px 5px #11161cbf;
+}
+.map-icon.player{border:none;border-radius:50%;font-size:13px}
+.map-icon.quest{border-radius:50%;font-size:13px}
+.map-icon.boss{border-radius:2px;font-size:11px}
+.map-icon.chest{border:none;background:#463826;font-size:12px}
+.map-icon.is-locked{border-style:dashed}
+.map-icon.is-active{outline:2px solid #fbde9c;outline-offset:1px}
+.map-east,.map-now{position:absolute;font-size:10px;color:#e8e7cf;text-shadow:0 1px #19212a;pointer-events:none}
+.map-east{right:5px;top:3px}.map-now{left:6px;bottom:4px}
+.forest-map-legend{display:flex;flex-wrap:wrap;gap:5px 11px;padding:6px 0;color:#dae2d7;font-size:11px}
+.forest-map-legend span{display:inline-flex;align-items:center;gap:4px}
+.forest-map-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:left}
+.forest-map-cards ul{display:grid;gap:4px;list-style:none;margin:0;padding:0}
+.forest-map-row{
+ padding:6px 6px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 5px;
+ border:1px solid #5e747d;background:#17242f;color:#dfe8df;border-radius:4px;align-items:start;
+}
+.forest-map-row>i{grid-row:1/3;margin-top:1px}
+.forest-map-row>div{grid-row:1/3}
+.forest-map-row b,.forest-map-row small{display:block}
+.forest-map-row b{font-size:12px;line-height:1.35}
+.forest-map-row small{font-size:11px;color:#bad0d2;line-height:1.34;margin-top:1px}
+.map-status{font-size:9px;color:#e0ceb1;line-height:1.15;white-space:nowrap;text-align:right}
+.map-status.is-locked{color:#a9b9c3}
+.map-status.is-active{color:#f6c295}
+.map-status.is-open,.map-status.is-clear{color:#b9e1ae}
+.forest-map-row .btn{min-height:28px;padding:3px 5px;font-size:10px;grid-column:3;justify-self:end}
+@media(max-width:550px) and (orientation:portrait){.forest-map-cards{grid-template-columns:1fr}}
+@media(max-height:510px) and (orientation:landscape){
+ .forest-map-chart{height:100px}
+ .forest-map-legend{font-size:10px;gap:3px 7px;padding:4px 0}
+ .forest-map-legend .map-icon{width:13px;height:13px;font-size:9px}
+ .forest-map-row{padding:3px;gap:2px 4px}
+ .forest-map-row b{font-size:11px}
+ .forest-map-row small{font-size:10px}
+ .forest-map-row .btn{min-height:24px;padding:2px 3px;font-size:9px}
+ #storyCue{top:calc(env(safe-area-inset-top) + 56px);padding:4px 8px 5px;min-width:200px;}
+ #storyCue[data-kind=boss-start],#storyCue[data-kind=boss-clear]{top:calc(env(safe-area-inset-top) + 87px)}
+ #storyCue b{font-size:13px}
+ #storyCue small,#storyCue span{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #storyCue:not([hidden]){animation:storyCueArrive .19s ease-out;}
+ @keyframes storyCueArrive{from{opacity:0;transform:translate(-50%,-6px)}}
+}

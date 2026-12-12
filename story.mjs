@@ -1,5 +1,5 @@
-import {RACES,WEAPONS,newRun,spawn,step,maxHP,dist,rng,note,itemReach} from './core.mjs?v=21';
-import * as E from './story-economy.mjs?v=21';
+import {RACES,WEAPONS,newRun,spawn,step,maxHP,dist,rng,note,itemReach} from './core.mjs?v=22';
+import * as E from './story-economy.mjs?v=22';
 
 export const STORY_VERSION=1;
 export const CAMP={x:460,y:1452,r:170};
@@ -34,6 +34,28 @@ const SPECIAL={
  book:{k:'eliteWard',name:'古書の番兵',hp:256,d:16,v:81,xp:56},
  blue:{k:'eliteMoth',name:'蒼光の羽獣',hp:290,d:18,v:108,xp:61}
 };
+const QUEST={
+ caravan:{title:'キャラバン救出',ready:'行商狩りを倒して、旅の商人を助ける。',reward:'キャンプに旅の商人が開店。銀貨で装備を買える。',color:'#e2b983'},
+ book:{title:'封じられた魔導書',ready:'古書の番兵を倒して、魔導書を持ち帰る。',reward:'キャンプの書見台が解放。スキルポイント +3。',color:'#bba4e5'},
+ blue:{title:'蒼光の羽獣',ready:'青く光る強敵を倒して、魔力結晶を手に入れる。',reward:'魔力結晶 +1。金床で好きな遺物を作れる。',color:'#7bd9ea'}
+};
+const BOSS_PRIZE={
+ gate:'ワープ「古根の関門」が解放。東の森へ進める。宝箱も忘れずに。',
+ forest:'第一章クリア。ワープ「黒茨の祭壇」が解放。足元に報酬の宝箱。'
+};
+export function storyCue(g){
+ const q=g?.story?.cue;return q&&(q.until>g.sim)?q:null;
+}
+function cue(g,id,kind,title,detail,life=4.5){
+ const serial=(g.story.cue?.serial||0)+1;
+ g.story.cue={id,kind,title,detail,serial,until:g.sim+life};
+ note(g,detail);
+}
+function encounterRing(g,e,color,clear=false){
+ const r=e.boss?160:83,t=clear?.85:.7;
+ g.fx.push({k:'ring',x:e.x,y:e.y,r,c:color,life:t,max:t});
+ g.fx.push({k:'ring',x:e.x,y:e.y,r:r*.55,c:'#f3e5be',life:t*.5,max:t*.5});
+}
 const MOB={
  mite:[31,7,8,'hide'],wisp:[29,7,8,'spore'],brute:[57,10,14,'hide'],pack:[52,10,13,'fang'],
  spitter:[47,11,16,'spore'],ram:[83,13,21,'fang'],guard:[94,14,23,'ore'],
@@ -96,7 +118,8 @@ function wild(g,node){
 }
 function special(g,id){
  const o=mark(g,id),b=SPECIAL[id],e=spawn(g,null,b.k,{x:o.x+43,y:o.y-19});
- Object.assign(e,{storyId:id,home:{x:e.x,y:e.y},name:b.name,hp:b.hp,max:b.hp,d:b.d,v:b.v,storyXP:b.xp,elite:true});return e;
+ Object.assign(e,{storyId:id,home:{x:e.x,y:e.y},name:b.name,hp:b.hp,max:b.hp,d:b.d,v:b.v,storyXP:b.xp,elite:true,recover:.65});
+ const q=QUEST[id];encounterRing(g,e,q.color);cue(g,id,'quest-start',q.title,q.ready);return e;
 }
 function boss(g,id,replay=false){
  const o=mark(g,id),b=BOSS[id];
@@ -107,7 +130,9 @@ function boss(g,id,replay=false){
  const e=spawn(g,b.row,null,{x:o.x+25,y:o.y-8});
  Object.assign(e,{name:b.row[0],storyId:id,home:{x:e.x,y:e.y},hp:b.hp,max:b.hp,d:b.d,v:b.v,storyXP:b.xp,phase:id==='forest'?1:0,replay});
  g.shots=[];g.hazards=[];g.traps=[];g.sentry=null;g.p.echoStrike=null;g.p.iv=.7;
- note(g,e.name+'が立ちはだかった');return e;
+ encounterRing(g,e,'#f4a082');
+ const detail=id==='gate'?'中ボス戦開始。突進のあとが攻撃のチャンス。':'フィールドボス戦開始。茨の予告円から離れよう。';
+ cue(g,id,'boss-start',e.name+(replay?'（再戦）':''),detail,4.5);return e;
 }
 function bound(g){
  if(!g.story.flags.gate)g.p.x=Math.min(g.p.x,GATE_LINE-18);
@@ -174,11 +199,11 @@ function defeat(g,e){
   g.p.gold+=1+(rng(g)<.31?1:0);return;
  }
  if(id==='blue'){
-  if(first){g.story.flags.blue=true;E.giveMaterial(g,'crystal',1,{critical:true});note(g,'魔力結晶を発見。キャンプの金床で遺物を選べる。');}
+  if(first){g.story.flags.blue=true;E.giveMaterial(g,'crystal',1,{critical:true});encounterRing(g,e,QUEST[id].color,true);cue(g,id,'quest-clear','蒼光の羽獣を討伐',QUEST[id].reward,6);}
   return;
  }
  if(id==='caravan'||id==='book'){
-  if(first){g.story.flags[id]=true;E.unlockStory(g,id);note(g,id==='caravan'?'キャラバンを救出。キャンプに商人が来た。':'古書を回収。キャンプの書見台でスキルを学べる。');}
+  if(first){g.story.flags[id]=true;E.unlockStory(g,id);encounterRing(g,e,QUEST[id].color,true);cue(g,id,'quest-clear',id==='caravan'?'キャラバンを救出':'魔導書を回収',QUEST[id].reward,6);}
   return;
  }
  if(e.boss){
@@ -186,10 +211,11 @@ function defeat(g,e){
   g.arena=null;g.sentry=null;g.p.echoStrike=null;g.shots.forEach(s=>s.dead=true);g.traps=[];g.hazards=[];
   for(const o of g.entities)if(o.summoned===e.id)o.dead=true;
   g.p.hp=Math.min(maxHP(g.p),g.p.hp+Math.ceil(maxHP(g.p)*.30));
-  g.bossCleared={name:e.name,bell:id==='gate'?1:2};
+  const detail=first?BOSS_PRIZE[id]:'再戦クリア。足元の宝箱から報酬を受け取れる。';
+  g.bossCleared={name:e.name,bell:id==='gate'?1:2,detail,replay:!first};
   g.drops.push({id:id+'Chest-'+e.id,storyId:id,kind:'chest',label:'ボスの宝箱',x:e.x,y:e.y,open:false,first});
-  g.fx.push({k:'ring',x:e.x,y:e.y,r:180,c:'#ffd79a',life:.7,max:.7});
-  note(g,id==='gate'?'門番を撃破。森の奥に進める。':'黒茨の主を撃破。森を踏破した！');
+  encounterRing(g,e,'#ffd79a',true);
+  cue(g,id,'boss-clear',e.name+'を撃破',detail,6);
  }
 }
 export function stepStory(g,dt,input={}){
@@ -200,7 +226,7 @@ export function stepStory(g,dt,input={}){
   for(const o of g.story.mobs)if(!alive.has(o.id)&&o.respawn<=g.sim&&dist(g.p,o)>176)wild(g,o);
   for(const id of Object.keys(SPECIAL)){
    if(!g.story.flags[id]&&!g.entities.some(e=>!e.dead&&e.storyId===id)&&dist(g.p,mark(g,id))<(id==='book'?64:id==='blue'?230:162)){
-    special(g,id);note(g,id==='book'?'本を守る番兵が現れた！':id==='blue'?'蒼く光る強敵を見つけた。':'キャラバンを襲う強敵を倒そう。');
+    special(g,id);
    }
   }
  }
@@ -244,10 +270,10 @@ export function interactStory(g,id){
  if(o.kind==='chest'){
   if(o.open)return null;
   const reward=E.giveBossReward(g,o.storyId,o.first);if(!reward)return null;
-  o.open=true;note(g,(reward.stored?'スタッシュに預けた：':'装備を入手：')+reward.name);return {...o,reward};
+  o.open=true;cue(g,o.storyId,'reward','ボス報酬を受け取った',reward.name+' ・ 銀貨 '+reward.currency+(reward.stored?'（装備はスタッシュへ）':''),5);return {...o,reward};
  }
  if((o.kind==='book'||o.kind==='caravan')&&!g.story.flags[o.id]&&!g.entities.some(e=>!e.dead&&e.storyId===o.id)){
-  special(g,o.id);note(g,o.kind==='book'?'本を守る番兵が現れた！':'キャラバンを襲う強敵を倒そう。');
+  special(g,o.id);
  }
  if(o.kind==='waypoint'&&!g.story.unlocked[waypointFlag(o.id)])return null;
  if(o.kind==='shop'&&!g.story.flags.caravan||o.kind==='lectern'&&!g.story.flags.book)return null;
@@ -275,9 +301,29 @@ export function storyRevive(g){
  for(const k of ['roll','rollCd','cd','raceSurge','shift','shield','brace'])g.p[k]=0;
  g.p.skillCd=[0,0];warpStory(g,g.story.checkPoint);g.feed=[];note(g,'ワープ地点に戻った。素材と経験値は失っていない。');return true;
 }
+export function storyMapMarkers(g){
+ const {flags,unlocked,places}=g.story;
+ const live=id=>g.entities.find(e=>e.storyId===id&&!e.dead);
+ const pins=places.filter(o=>o.kind==='waypoint'||o.kind==='boss'||Object.hasOwn(QUEST,o.id)).map(o=>{
+  if(o.kind==='waypoint'){
+   const go=waypointFlag(o.id),open=!!unlocked[go];
+   return {...o,type:'waypoint',status:open?'open':'locked',detail:open?'ワープ可能':'ボス撃破で解放',go};
+  }
+  const engaged=!!live(o.id),cleared=!!flags[o.id];
+  const status=engaged?'active':cleared?'clear':o.id==='forest'&&!flags.gate?'locked':'ready';
+  const here=engaged?live(o.id):o;
+  if(o.kind==='boss'){
+   return {...o,x:here.x,y:here.y,type:'boss',status,detail:status==='locked'?'先に古根の門番を倒す':status==='clear'?o.id==='gate'?'東への道が開いた':'第一章クリア':o.id==='gate'?'中ボス。倒すと東への道が開く。':'フィールドボス。倒すと第一章クリア。'};
+  }
+  const q=QUEST[o.id];
+  return {...o,x:here.x,y:here.y,label:q.title,type:'quest',status,detail:cleared?q.reward:q.ready};
+ });
+ return [...pins,...g.drops.filter(o=>!o.open&&o.storyId).map(o=>({...o,type:'chest',status:'ready',detail:'ボス撃破の報酬。近づいて調べる。'})),{...g.p,id:'player',label:'現在地',type:'player',status:'open'}];
+}
 export function storyObjective(g){
- if(g.story.flags.forest)return g.drops.some(d=>d.storyId==='forest'&&!d.open)?'森を踏破 · 黒茨の主の宝箱を開ける':'森を踏破 · キャンプに帰還／探索を続ける';
  if(g.arena)return (g.entities.find(e=>e.boss&&!e.dead)?.name||'ボス')+'を倒す';
+ if(g.story.flags.forest)return g.drops.some(d=>d.storyId==='forest'&&!d.open)?'森を踏破 · 黒茨の主の宝箱を開ける':'森を踏破 · キャンプに帰還／探索を続ける';
+ if(g.story.flags.gate&&g.drops.some(d=>d.storyId==='gate'&&!d.open))return '門番を撃破 · 足元の宝箱を開ける';
  if(g.story.flags.gate)return '東へ進み、森の最奥で黒茨の主を倒す';
  if(g.p.lv<3)return '東の小径で素材を集め、金床で装備を作る';
  return '東の古根の関門で門番を倒す';

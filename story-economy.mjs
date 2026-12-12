@@ -1,4 +1,4 @@
-import { AFFIX, ARMOR, RACES, RELICS, SKILLS, WEAPONS, armorBonuses, copy, dist, maxHP, note, rng } from './core.mjs?v=21';
+import { AFFIX, ARMOR, RACES, RELICS, SKILLS, WEAPONS, armorBonuses, copy, dist, maxHP, note, rng } from './core.mjs?v=22';
 
 export const STORY_LEVEL_CAP=99;
 export const STORY_RARITY=['コモン','アンコモン','レア','エピック','レジェンダリー','ミシック','ユニーク'];
