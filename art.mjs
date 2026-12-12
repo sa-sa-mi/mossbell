@@ -37,7 +37,7 @@ export function art(canvas){
  function requestResize(){layoutDirty=true;}
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(requestResize).observe(canvas);
  function resize(){
-  const dpr=Math.min(2,devicePixelRatio||1),box=canvas.getBoundingClientRect();
+  const dpr=Math.min(2,devicePixelRatio||1),box=canvas.clientWidth&&canvas.clientHeight?{width:canvas.clientWidth,height:canvas.clientHeight}:canvas.getBoundingClientRect();
   if(!box.width||!box.height)return;
   layoutDirty=false;
   if(box.width===w&&box.height===h&&dpr===pr)return;

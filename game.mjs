@@ -1,5 +1,5 @@
 import * as C from './core.mjs?v=23';
-import {art} from './art.mjs?v=23';
+import {art} from './art.mjs?v=24';
 import {codexPanel,CODEX_REGIONS} from './codex.mjs?v=23';
 import {createSoundEngine} from './sound.mjs?v=23';
 import * as S from './story.mjs?v=23';
@@ -209,7 +209,7 @@ function drawMenu(focus=false){
   show('<div class="boss-clear-banner" role="status" aria-live="polite"><span class="boss-clear-bell" aria-hidden="true">◆</span><div class="eyebrow">'+(g.story?safe(fieldInfo(g).name):'第'+['一','二','三'][b.bell-1]+'の鐘')+'</div><h2>BOSS DEFEATED</h2><p>'+safe(b.name)+'を撃破</p>'+(g.story&&b.detail?'<p class="story-clear-reward">'+safe(b.detail)+'</p>':'')+'<div class="boss-clear-divider" aria-hidden="true"></div></div>');
  }else if(screen==='home'){
   const saved=savedCheckpoint();
-  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘に挑むか、木刀一本で森を旅するか。</p><div class="hero-modes"><div><span class="eyebrow">STORY / キャンペーン</span>'+button('ストーリー','storyintro','','primary')+'</div><div><span class="eyebrow">ROGUELIKE / 15分</span>'+button('15分ラン','start','')+(saved?button('鐘の続きから','load','','quiet'):'')+'</div></div><div class="actions">'+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 23</div></div>');
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘に挑むか、木刀一本で森を旅するか。</p><div class="hero-modes"><div><span class="eyebrow">STORY / キャンペーン</span>'+button('ストーリー','storyintro','','primary')+'</div><div><span class="eyebrow">ROGUELIKE / 15分</span>'+button('15分ラン','start','')+(saved?button('鐘の続きから','load','','quiet'):'')+'</div></div><div class="actions">'+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 24</div></div>');
  }else if(screen==='storyintro'||screen==='storyreplace'){
   const state=savedStoryState(),saved=state.game;
   const summary=saved?'セーブ：Lv '+saved.p.lv+' ・ '+fieldInfo(saved).name+(saved.story.campaign?.mode==='hard'?' ・ ハード':saved.story.campaign?.completed?' ・ ストーリークリア済み':''):'';
@@ -471,7 +471,13 @@ addEventListener('keydown',e=>{if(!intKeys.includes(e.code))return;if(screen==='
 addEventListener('keyup',e=>keys.delete(e.code));
 function suspend(){if(g?.story)writeStory();resetInput();if(screen==='play'&&g)change('menu');}
 addEventListener('blur',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
-const canvasPoint=e=>{const b=canvas.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top];};
+const frame=el('screen-frame');
+function landscapeView(){return portrait.matches&&usedTouch&&frame.clientWidth>frame.clientHeight;}
+function screenPoint(e,target=canvas){
+ const b=target.getBoundingClientRect();
+ return landscapeView()?[e.clientY-b.top,b.right-e.clientX]:[e.clientX-b.left,e.clientY-b.top];
+}
+const canvasPoint=e=>screenPoint(e);
 canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){if(usedTouch&&!touchMode.matches){usedTouch=false;syncLayout();}mouse=canvasPoint(e);directional=true;}});
 canvas.addEventListener('pointerdown',e=>{if(screen==='play'&&e.button===0&&e.pointerType!=='touch'){if(usedTouch&&!touchMode.matches){usedTouch=false;syncLayout();}audioReady();mouse=canvasPoint(e);held=true;edge.add('pointer');directional=true;}});
 for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(e.pointerType!=='touch')held=false;});
@@ -487,25 +493,25 @@ function resetInput(){
  pointers.clear();
 }
 function syncLayout(){
- const rotate=usedTouch&&portrait.matches&&screen==='play';
- if(rotate!==rotateBlocked){rotateBlocked=rotate;resetInput();acc=0;}
  document.documentElement.classList.toggle('touch-mode',usedTouch);
+ const rotate=usedTouch&&portrait.matches&&!landscapeView()&&screen==='play';
+ if(rotate!==rotateBlocked){rotateBlocked=rotate;resetInput();acc=0;}
  el('rotateHint').hidden=!rotate;
  el('touch').hidden=screen!=='play'||rotate;
 }
 touchMode.addEventListener('change',e=>{if(e.matches)usedTouch=true;syncLayout();});
-portrait.addEventListener('change',()=>{resetInput();syncLayout();});
+portrait.addEventListener('change',()=>{resetInput();view.requestResize();syncLayout();});
 const canTouch=()=>screen==='play'&&!rotateBlocked;
 const enableTouch=e=>{if(e.pointerType==='touch'){usedTouch=true;syncLayout();}};
 canvas.addEventListener('pointerdown',enableTouch);
 touchStick.addEventListener('pointerdown',e=>{
  if(!canTouch()||stickId!==null||e.button!==0)return;
- e.preventDefault();enableTouch(e);audioReady();stickId=e.pointerId;origin=[e.clientX,e.clientY];
+ e.preventDefault();enableTouch(e);audioReady();stickId=e.pointerId;origin=screenPoint(e,touchStick);
  touchStick.setPointerCapture(e.pointerId);pointers.set(e.pointerId,touchStick);touchStick.classList.add('engaged');
 });
 touchStick.addEventListener('pointermove',e=>{
  if(e.pointerId!==stickId||!origin)return;
- const dx=e.clientX-origin[0],dy=e.clientY-origin[1],d=Math.hypot(dx,dy),range=touchStick.clientWidth*.36;
+ const point=screenPoint(e,touchStick),dx=point[0]-origin[0],dy=point[1]-origin[1],d=Math.hypot(dx,dy),range=touchStick.clientWidth*.36;
  stick=d<5?{x:0,y:0}:{x:dx/Math.max(d,range),y:dy/Math.max(d,range)};
  touchStick.firstElementChild.style.transform='translate('+stick.x*range*.79+'px,'+stick.y*range*.79+'px)';
 });
