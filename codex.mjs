@@ -1,4 +1,4 @@
-import * as C from './core.mjs?v=13';
+import * as C from './core.mjs?v=14';
 
 const sections={
  relics:{label:'遺物',note:'持っているだけで働く。エリートの宝箱から、ときどき見つかる。'},
@@ -24,9 +24,9 @@ const enemyGroups={
 function entries(kind,slotIcon){
  if(kind==='relics')return group('森の遺物',Object.values(C.RELICS).map(([name,body,icon])=>item(name,glyph(icon),[],body)));
  if(kind==='weapons')return weaponTypes.map((title,i)=>group(title,Object.entries(C.WEAPONS).filter(([,w])=>w[1]===i).map(([k,w])=>
-  item(w[0],slotIcon(k),[elementBadge(C.weaponElement(k)),badge('適性 '+C.STAT[w[2]])],w[8])))).join('');
+  item(w[0],slotIcon(k),[badge('武器'),elementBadge(C.weaponElement(k)),badge('適正 '+C.STAT[w[2]]+'（'+['筋力','敏捷','知力','体力'][w[2]]+'）')],w[8])))).join('');
  if(kind==='armor')return Object.entries(C.ARMOR_SLOTS).map(([part,title])=>group(title,Object.entries(C.ARMOR).filter(([,a])=>a[1]===part).map(([k,a])=>{
-  const m=C.armorMods({k,t:1}),tags=m.stats.flatMap((v,i)=>v?[badge(C.STAT[i]+' +'+v)]:[]);
+  const m=C.armorMods({k,t:1}),tags=[badge('防具 ・ '+title),...m.stats.flatMap((v,i)=>v?[badge(C.STAT[i]+' +'+v)]:[])];
   if(m.def)tags.push(badge('防御 +'+m.def));
   if(m.xp)tags.push(badge('経験値 '+pct(m.xp)));
   if(m.haste)tags.push(badge('攻撃速度 '+pct(m.haste)));

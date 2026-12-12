@@ -550,3 +550,27 @@ h3{color:#d8e3e3;font-size:14px}
  .touch-mode .kit-panel .kit-layout{grid-template-columns:minmax(0,.73fr) minmax(0,1.27fr)}
  .touch-mode .kit-panel .tabrow .tab{padding-inline:5px}
 }
+
+/* A readable guide anchored inside the same pause-safe panel. */
+#overlay:has(.guide-panel){overflow:hidden}
+.panel.guide-panel{width:min(880px,100%);height:min(690px,100%);display:flex;flex-direction:column;gap:8px;min-height:0;margin:0;padding:clamp(11px,3vw,24px)}
+.guide-header{display:flex;align-items:center;justify-content:space-between;flex:none;gap:8px}
+.guide-header h2{font-size:clamp(22px,4vw,36px);margin:0;line-height:1.15}
+.guide-actions{display:flex;gap:4px;justify-content:end;flex-wrap:wrap}
+.guide-scroll{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:6px;overflow:auto;overscroll-behavior:contain;padding-right:4px;touch-action:pan-y}
+.guide-card{background:#202f3c;border:1px solid #465d6a;border-radius:3px;padding:10px 11px;min-width:0}
+.guide-card h3{margin:0 0 4px;color:#edf0e9;font-size:15px}
+.guide-card h3 span{color:#e1c894;margin-right:7px;font-size:10px;font-variant-numeric:tabular-nums}
+.guide-card p{margin:0;color:#cbd7d8;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.guide-card p b{color:#ece1bd}
+.bag-tile .item-kind{color:#d4bd91}
+@media(max-width:470px) and (orientation:portrait){.guide-scroll{grid-template-columns:1fr}.guide-actions .btn{padding-inline:7px;font-size:11px}}
+@media(orientation:landscape) and (max-height:540px){
+ .touch-mode .kit-panel .journal-nav{gap:4px}
+ .touch-mode .kit-panel .journal-icons{gap:2px}
+ .touch-mode .kit-panel .journal-icons .journal-icon{width:38px}
+ .touch-mode .panel.guide-panel{gap:5px;padding:9px}
+ .touch-mode .guide-card{padding:7px}
+ .touch-mode .guide-card h3{font-size:13px}
+ .touch-mode .guide-card p{font-size:12px;line-height:1.55}
+}
