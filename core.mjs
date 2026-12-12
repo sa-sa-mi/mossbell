@@ -641,7 +641,7 @@ export function attack(g,a,echo=false){
  const p=g.p,item=weapon(p),w=WEAPONS[item.k];
  if((!echo&&p.cd>0)||p.roll>0||g.state!=='play'||(echo&&g.pending.length))return false;
  const d=dmg(p)*(echo?.65:1),range=itemReach(p),element=weaponElement(item),model=weaponModel(item);
- if(!echo){p.cd=attackInterval(p);p.combo++;}
+ if(!echo){p.cd=attackInterval(p);p.combo++;if(w[1])fx(g,'release',p.x,p.y,0,element==='neutral'?'#f7e4af':elementColor(element),.17,{a});}
  p.swing=Math.max(p.swing,echo?.15:.23);p.face=a;
  const gift=echo?null:weaponGift(item);
  let execute=gift?.kind==='execute'?gift.odds:0;

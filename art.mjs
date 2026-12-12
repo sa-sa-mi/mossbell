@@ -1,4 +1,4 @@
-import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=16';
+import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=17';
 const TAU=Math.PI*2, Y=FLOOR_Y, ink='#1b1721';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -591,7 +591,9 @@ export function art(canvas){
    if(v.k==='ring'||v.k==='slam'||v.k==='pounce'){const x=v.x??e.x,y=v.y??e.y,r=v.r??(99+12*(e.phase||0));screenRing(x,y,r,'#dd58655c','#ffc09c',2);screenRing(x,y,r*.8,null,'#f1a489a1',1);}
    c.restore();
   }
-  for(const q of g.hazards??[]){const c=q.element&&q.element!=='neutral'?ELEMENTS[q.element]?.color:null;screenRing(q.x,q.y,q.r,c?c+'50':'#b63c5860',c||'#ee7777',2.2);}
+  for(const q of g.hazards??[]){const hue=q.element&&q.element!=='neutral'?ELEMENTS[q.element]?.color:null;
+   screenRing(q.x,q.y,q.r,hue?hue+'47':'#b63c585b','#ff8e9b',2.2);
+  }
   if(g.p?.raceAnchor){
    const a=g.p.raceAnchor,[x,y]=at(a.x,a.y);
    screenRing(a.x,a.y,28,'#a9cde12a','#b3d5dc',1.4);
@@ -616,6 +618,31 @@ export function art(canvas){
   glint(px,py-lift-8*z,9*z,'#a8d7bd');glint(px,py-lift-8*z,4*z,'#efffe1');
   const ticks=Math.max(0,Math.min(3,s.left));for(let i=0;i<ticks;i++)ellipse(px+(i-(ticks-1)*.5)*6*z,py+8*z,1.7*z,1.7*z,'#d3ebbc');
  }
+ // Hostile projectiles are outlined rings; player shots point in the
+ // direction of travel with bright tails, even when both use the same element.
+ function drawShot(s,time){
+  const [x,y]=at(s.x,s.y);
+  const z=cam.z,yy=y-(s.z||0)*z;
+  if(s.foe){
+   const r=Math.max(5,s.r*.92)*z;
+   ellipse(x,yy,r+1.5,r+1.5,'#301624','#10101d',2.05);
+   ellipse(x,yy,r,r,null,'#ff9da9',2.05);
+   ellipse(x,yy,r*.37,r*.37,s.c);
+   return;
+  }
+  const [tx,ty]=at(s.x-Math.cos(s.a)*23,s.y-Math.sin(s.a)*23);
+  const dx=x-tx,dy=y-ty,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;
+  const tail=(s.heavy?28:22)*z,tip=(s.r>=7?6:5)*z,half=(s.r>=7?5:2.6)*z;
+  line([[x-ux*tail,yy-uy*tail],[x,yy]],s.c,Math.max(1.65,half*.74));
+  line([[x-ux*tail*.56,yy-uy*tail*.56],[x,yy]],'#fff2cd',Math.max(1,half*.31));
+  if(s.recall){
+   const r=7*z,rot=time*18;
+   ellipse(x,yy,r,r*.83,'#243948',s.c,2.1);
+   glint(x+Math.cos(rot)*r*.68,yy+Math.sin(rot)*r*.60,2.9*z,'#fff2cd');
+  }else{
+   shape([[x+ux*tip,yy+uy*tip],[x-uy*half,yy+ux*half],[x-ux*tip*.75,yy-uy*tip*.75],[x+uy*half,yy-ux*half]],'#fff2cd',s.c,1.35);
+  }
+ }
  function render(g,dt,time,input,stage){
   if(layoutDirty||pr!==Math.min(2,devicePixelRatio||1))resize();
   c.setTransform(pixelX,0,0,pixelY,0,0);c.lineCap='round';c.lineJoin='round';
@@ -630,15 +657,14 @@ export function art(canvas){
   a.sort((v,u)=>v.o.y-u.o.y);
   for(const {o,type} of a){if(type==='deco')item(o,time);else if(type==='f')furniture(o,time);else if(type==='e')enemy(o,time);else{orbit(o,time,false);player(o,time);orbit(o,time,true);}}
   if(g){
-   for(const s of g.shots){if(s.dead||!vis(s))continue;const [x,y]=at(s.x,s.y),[tx,ty]=at(s.x-Math.cos(s.a)*14,s.y-Math.sin(s.a)*14);const z=(s.z||0)*cam.z;
-    if(s.recall){
-     const r=8*cam.z,rot=time*18;
-     line([[tx,ty-z],[x,y-z]],s.c+'99',2.8*cam.z);ellipse(x,y-z,r,r*.83,'#1c23338a',ink,2.5);
-     ellipse(x,y-z,r,r*.83,null,s.recall===2?'#badbd0':s.c,2.05);
-     glint(x+Math.cos(rot)*r*.91,y-z+Math.sin(rot)*r*.73,2.65*cam.z,'#f4e8be');
-    }else{line([[tx,ty-z],[x,y-z]],s.c,s.r*.63*cam.z);ellipse(x,y-z,s.r*.7*cam.z,s.r*.54*cam.z,s.c,ink,1.2);}}
+   // Keep nearby hazards legible when player fire passes through them.
+   for(const hostile of [false,true])for(const s of g.shots)if(!!s.foe===hostile&&!s.dead&&vis(s))drawShot(s,time);
    for(const f of g.fx){if(f.k==='text'&&!vis(f))continue;c.save();const t=clamp(f.life/f.max,0,1);c.globalAlpha=t;const [x,y]=at(f.x,f.y);
     if(f.k==='ring')screenRing(f.x,f.y,f.r*(.60+.4*(1-t)),null,f.c,2.8);
+    else if(f.k==='release'){
+     const zz=cam.z,a=f.a,[mx,my]=at(f.x+Math.cos(a)*22,f.y+Math.sin(a)*22),py=my-SHOT_HEIGHT*zz,r=(5+5*(1-t))*zz;
+     glint(mx,py,r,f.c);glint(mx,py,r*.48,'#fffae4');
+    }
     else if(f.k==='arc'){const q=[];for(let j=0;j<=20;j++){const an=f.a-f.arc+j*f.arc/10;q.push(at(f.x+Math.cos(an)*f.r,f.y+Math.sin(an)*f.r));}shape([[x,y],...q],'#e7b47b36',null);line(q,f.c,4*cam.z);}
     else if(f.k==='chain'){
      const [tx,ty]=at(f.tx,f.ty),z=cam.z,pts=[[x,y-9*z]],swing=Math.sin((1-t)*Math.PI)*8*z;

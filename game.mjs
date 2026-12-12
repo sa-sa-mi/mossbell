@@ -1,6 +1,6 @@
-import * as C from './core.mjs?v=16';
-import {art} from './art.mjs?v=16';
-import {codexPanel} from './codex.mjs?v=16';
+import * as C from './core.mjs?v=17';
+import {art} from './art.mjs?v=17';
+import {codexPanel} from './codex.mjs?v=17';
 const el=id=>document.getElementById(id), canvas=el('field'),view=art(canvas),ov=el('overlay'),map=el('map').getContext('2d');
 const bind=(id,fn)=>el(id).addEventListener('click',fn);
 const CAT=['近接','物理遠距離','魔法遠距離'], ST=['筋力','敏捷','知力','体力'];
@@ -114,7 +114,7 @@ function arsenalPanel(){
 }
 function guidePanel(){
  const topics=[
-  ['01','移動・攻撃・回避','PCは <b>WASD／矢印</b> で移動、マウスで狙い、<b>左クリック</b>で攻撃、<b>Space</b>で回避。スマホは横持ちで、左下をドラッグ。右下の<b>攻撃</b>をタップすると近い敵を自動で狙う。長押しで連続攻撃。近接なら敵に近づいてから。'],
+  ['01','移動・攻撃・回避','PCは <b>WASD／矢印</b> で移動、マウスで狙い、<b>左クリック</b>で攻撃、<b>Space</b>で回避。スマホは横持ちで、左下をドラッグ。右下の<b>攻撃</b>をタップすると近い敵を自動で狙う。長押しで連続攻撃。近接なら敵に近づいてから。遠距離では<b>白い芯と尾を引く弾が自分の攻撃</b>、<b>赤い輪の弾が敵の攻撃</b>。'],
   ['02','宝箱を開けて、装備を替える','小地図の<b>◇が宝箱</b>、<b>△が行商人</b>。行商人はスタート地点の東側に1人だけ。宝箱のすぐそばまで行き、<b>F</b>（スマホは右下の<b>「調べる」</b>）。拾った品は自動装備されない。手帳の<b>「装備・能力」→ 手荷物の「武器」か「防具」→ 品を選ぶ → 装備</b>。武器は攻撃用、防具は部位ごとに装備できる。'],
   ['03','レベルアップしたら能力点を振る','敵を倒すと経験値が直接入り、1レベルにつき<b>能力点が3点</b>たまる。<b>Esc</b>（スマホは右上の<b>Ⅱ</b>）で手帳を開き、<b>「装備・能力」→ 能力の＋1／＋3</b>。振らずに貯めてもいい。迷ったら、武器の<b>適正</b>に振るか、倒されやすければVITに。<br><b>STR 筋力</b>：大剣など。<b>AGI 敏捷</b>：弓・双剣などと移動。<b>INT 知力</b>：杖など。<b>VIT 体力</b>：最大HPと防御。適正は装備条件ではなく、その武器の威力が伸びる能力。'],
   ['04','固有技とスキルは別枠','<b>固有技</b>は種族ごとに最初から使える専用の技。<b>R</b>（スマホは<b>固有</b>）で発動し、再使用まで待つ。<b>アクティブスキル</b>は<b>Q／E</b>（スマホは<b>Ⅰ／Ⅱ</b>）で使う。<b>パッシブ</b>は装備中ずっと働く。手帳の<b>「スキル」</b>で技の効果や残りの装備枠を確認し、覚えた技を付け替えられる。'],
@@ -133,7 +133,7 @@ function drawMenu(focus=false){
  setHUD(!!g&&['play','menu','trade','choose'].includes(screen));
  if(screen==='play'){show('');return;}
  if(screen==='home'){
-  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘が鳴るまで、森は眠らない。<br>武器を手に取り、次の一振りで道を選べ。</p><div class="actions">'+(savedCheckpoint()?button('鐘の続きから','load','','primary'):'')+button('旅を始める','start','',savedCheckpoint()?'quiet':'primary')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">三つの鐘 · ソロ15分 · PC / スマホ横持ち · 試遊版 16</div></div>');
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘が鳴るまで、森は眠らない。<br>武器を手に取り、次の一振りで道を選べ。</p><div class="actions">'+(savedCheckpoint()?button('鐘の続きから','load','','primary'):'')+button('旅を始める','start','',savedCheckpoint()?'quiet':'primary')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">三つの鐘 · ソロ15分 · PC / スマホ横持ち · 試遊版 17</div></div>');
  }else if(screen==='race'){
   show(originPanel());
  }else if(screen==='starter'){
@@ -357,7 +357,7 @@ function hud(dt){const p=g.p;
  touchButtons.roll.classList.toggle('cool',p.rollCd>0);
  el('prompt').textContent=n?(usedTouch?'調べる：':'F  ·  ')+(n.kind==='shop'?'行商人':n.rare?'レア宝箱を開ける':'宝箱を開ける'):g.t<9?'小地図の◇は宝箱':g.t<20&&!usedTouch?'Qで最初の技  ·  Rで種族の固有技':'';
  cached('feed',g.feed.map(o=>'<div>'+safe(o.s)+'</div>').join(''));
- const it=C.weapon(p);cached('loadout',usedTouch?'':[['左クリック',C.WEAPONS[it.k][0]+' '+it.t,0],['R',returnReady?'印へ帰還':innate.active,racialCd],...p.slots.map((s,i)=>[[ 'Q','E','常時'][i],C.SKILLS[s]?.[0]||'―',i<2?p.skillCd[i]:0])].map(([a,b,c])=>'<div class="slot'+(c>0?' cool':'')+'"><b>'+a+(c>0?' '+Math.ceil(c)+'s':'')+'</b><span>'+b+'</span></div>').join(''));
+ const it=C.weapon(p);cached('loadout',usedTouch?'':[['左クリック',C.WEAPONS[it.k][0]+' '+it.t,0],...p.slots.slice(0,2).map((s,i)=>[['Q','E'][i],C.SKILLS[s]?.[0]||'―',p.skillCd[i]]),['R',returnReady?'印へ帰還':innate.active,racialCd],['常時',C.SKILLS[p.slots[2]]?.[0]||'―',0]].map(([a,b,c])=>'<div class="slot'+(c>0?' cool':'')+'"><b>'+a+(c>0?' '+Math.ceil(c)+'s':'')+'</b><span>'+b+'</span></div>').join(''));
  mapEvery-=dt;if(mapEvery>0)return;mapEvery=.14;map.clearRect(0,0,144,105);map.fillStyle='#20202c';map.fillRect(0,0,144,105);
  const mark=(o,co,size,kind)=>{let x=5+o.x/C.WORLD.w*134,y=5+o.y/C.WORLD.h*95;map.beginPath();if(kind==='tri'){map.moveTo(x,y-size);map.lineTo(x+size,y+size);map.lineTo(x-size,y+size);map.closePath();}else if(kind==='diamond'){map.moveTo(x,y-size);map.lineTo(x+size,y);map.lineTo(x,y+size);map.lineTo(x-size,y);map.closePath();}else map.arc(x,y,size,0,Math.PI*2);map.fillStyle=co;map.fill();};
  for(const b of [...g.boxes,...g.drops])if(!b.open)mark(b,b.rare?'#b9a4f2':'#c7a46e',b.rare?3.3:2.2,'diamond');for(const m of g.merchants)mark(m,'#9ecbd1',3,'tri');if(boss)mark(boss,'#f38586',4,'diamond');mark(p,'#fff0cc',3.3);

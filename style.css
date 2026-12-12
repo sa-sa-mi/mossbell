@@ -264,7 +264,7 @@ h3{color:#d8e3e3;font-size:14px}
 #stick span{position:absolute;bottom:5px;font-size:10px;color:#d7e5e5;text-shadow:0 1px 2px #12191f;pointer-events:none}
 #stick.engaged{border-color:#c3d6d5}
 #stick.engaged span{opacity:0}
-.touch-mode .touch-actions{right:calc(env(safe-area-inset-right) + 13px);bottom:calc(env(safe-area-inset-bottom) + 11px);display:grid;grid-template-columns:48px 48px 64px;grid-template-rows:46px 46px;gap:5px;align-items:stretch}
+.touch-mode .touch-actions{right:calc(env(safe-area-inset-right) + 13px);bottom:calc(env(safe-area-inset-bottom) + 11px);display:grid;grid-template-columns:48px 48px 64px;grid-template-rows:44px 58px;gap:5px;align-items:stretch}
 .touch-mode .touch-actions button{height:100%;padding:0;display:grid;place-content:center;line-height:1.05;min-width:0;color:#e6ebdf;box-shadow:0 2px 5px #0d151b85}
 .touch-actions b{font-size:17px}
 .touch-actions small{font-size:10px;margin-top:2px}
@@ -272,7 +272,7 @@ h3{color:#d8e3e3;font-size:14px}
 .touch-actions [data-touch=e]{grid-area:1/2}
 .touch-actions [data-touch=roll]{grid-area:2/2}
 .touch-actions [data-touch=interact]{grid-area:2/1;background:#3d4542;border-color:#cab182;color:#f2dbac}
-.touch-mode .touch-actions .touch-hit{grid-area:1/3/3/4;align-self:end;height:64px;border-radius:50%;border-color:#cabe9c;background:#3a505d}
+.touch-mode .touch-actions .touch-hit{grid-area:2/3;align-self:end;justify-self:center;width:58px;height:58px;border-radius:50%;border-color:#cabe9c;background:#3a505d}
 .touch-actions .touch-hit b{font-size:24px}
 .touch-actions button.cool{opacity:.55}
 .touch-mode .touch-actions button.engaged{background:#607d88;box-shadow:inset 0 0 0 2px #a7becc}
@@ -388,7 +388,7 @@ h3{color:#d8e3e3;font-size:14px}
 .bulk-actions.actions{padding:0 0 5px}
 .gift-name{color:#d5b6ed}
 .kit-resist{padding-top:3px;border-top:1px solid #59727c55}
-.touch-mode .touch-actions [data-touch=race]{position:absolute;left:0;top:-51px;width:48px;height:46px;border-color:#b6a58b;background:#3d4053}
+.touch-mode .touch-actions [data-touch=race]{grid-area:1/3;justify-self:center;width:48px;border-color:#b6a58b;background:#3d4053}
 #clock{min-width:82px}
 @media(orientation:landscape) and (max-height:540px){
  .touch-mode #bossForecast{max-width:118px;padding:3px 5px}
