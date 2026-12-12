@@ -671,3 +671,38 @@ h3{color:#d8e3e3;font-size:14px}
  .touch-mode .kit-panel .kit-bag{padding-block:3px;gap:2px}
  .touch-mode .kit-panel .gear-detail{padding-block:3px}
 }
+
+.hero-modes{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px auto 0;text-align:left}
+.hero-modes>div{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:7px 8px;background:#192834;border:1px solid #526973;border-radius:4px}
+.hero-modes .eyebrow{width:100%;margin:0;color:#dabc88}
+.hero-modes .btn{flex:1}
+#storyObjective{position:absolute;top:calc(env(safe-area-inset-top) + 12px);left:calc(env(safe-area-inset-left) + 12px);max-width:min(34vw,300px);padding:6px 8px;background:#172631ee;border:1px solid #75988e;border-radius:3px;color:#e8e7c8;font-size:12px;text-align:left;text-shadow:0 1px #171f27}
+.story-mode #hud .relic-strip{top:calc(env(safe-area-inset-top) + 52px)}
+.story-mode .clock-pips,.story-mode .controls{display:none}
+.hudright .story-map-btn{margin:3px 0 0;padding:4px 8px;background:#213844;border:1px solid #728f93;color:#e4efdf;border-radius:3px;font-size:11px}
+#overlay:has(.story-panel){overflow:hidden}
+.panel.story-panel{display:flex;flex-direction:column;width:min(830px,100%);height:min(640px,100%);min-height:0;margin:0;gap:7px}
+.story-panel>header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}
+.story-panel h2{margin:0;font-size:clamp(21px,4vw,36px)}
+.story-panel h3{margin:0 0 4px;color:#dfceaa;font-size:14px}
+.story-top-actions,.story-row-actions{display:flex;gap:4px;justify-content:end;flex-wrap:wrap}
+.story-panel .story-sub,.story-feedback{margin:0;color:#c9d7d4;font-size:12px;line-height:1.45}
+.story-feedback{color:#f1d696}
+.story-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding-right:4px}
+.story-scroll section+section{margin-top:10px}
+.story-scroll .listrow{display:flex;justify-content:space-between;gap:7px;align-items:center}
+.story-info{min-width:0}
+.story-info small{display:block}
+.story-row-actions .btn{white-space:nowrap}
+.story-map-chart{position:relative;height:118px;margin:3px 0 9px;border:1px solid #688581;border-radius:3px;background:linear-gradient(125deg,#2d5046,#342738)}
+.story-map-chart>span{position:absolute;top:0;bottom:0;border-right:1px dashed #9ab29e7a;padding:5px 3px;font-size:10px;color:#e4e8d0;overflow:hidden}
+.story-map-dot{position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:7px;height:7px;background:var(--dot);box-shadow:0 0 6px #171b23}
+@media(orientation:landscape) and (max-height:540px){
+ .touch-mode .hero-modes .btn{min-height:36px}.touch-mode .hero-modes>div{padding:4px 6px}
+ .touch-mode .panel.story-panel{padding:8px 11px;gap:4px}
+ .touch-mode .story-panel .btn{min-height:32px;padding:3px 7px;font-size:11px}
+ .touch-mode .story-panel .listrow{padding:4px 6px}
+ .touch-mode #storyObjective{font-size:10px;padding:4px 5px}
+ .touch-mode .hudright .story-map-btn{min-height:30px}
+ .touch-mode .story-map-chart{height:66px}
+}

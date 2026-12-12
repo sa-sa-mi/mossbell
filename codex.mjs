@@ -1,4 +1,4 @@
-import * as C from './core.mjs?v=20';
+import * as C from './core.mjs?v=21';
 
 const sections={
  relics:{label:'遺物',note:'持っているだけで働く。エリートの宝箱から、ときどき見つかる。'},
