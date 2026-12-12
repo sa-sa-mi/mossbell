@@ -153,8 +153,8 @@ const BOSS_GUIDE={
 export const ENEMY_GUIDE=Object.fromEntries([
  ...Object.entries(MOBS).map(([k,[name,,,,,element,behavior,weak,resist]])=>[k,{name,element,weak,resist,kind:'normal',behavior}]),
  ...Object.entries(ELITES).map(([k,{name,element,weak,resist,behavior}])=>[k,{name,element,weak,resist,kind:'elite',behavior}]),
- ...[...BOSSES,...BOSS_VARIANTS,...BOSS_NEW].map(([name,k,,time])=>{
-  const [element,weak,resist]=BOSS_ELEMENT[k];return [k,{name,element,weak,resist,kind:'boss',bell:BELL_TIMES.indexOf(time)+1,behavior:BOSS_GUIDE[k]+' 戦闘中に眷属を呼ぶ。'}];
+ ...[...BOSSES,...BOSS_VARIANTS,...BOSS_NEW].map(([name,k,,time,,hue])=>{
+  const [element,weak,resist]=BOSS_ELEMENT[k];return [k,{name,element,weak,resist,kind:'boss',hue,bell:BELL_TIMES.indexOf(time)+1,behavior:BOSS_GUIDE[k]+' 戦闘中に眷属を呼ぶ。'}];
  })
 ]);
 function bossFor(g,phase=g.phase){
@@ -362,6 +362,7 @@ export const weapon=p=>p.bag[p.equip];
 const impact=n=>Math.min(n,34)*.03+Math.max(0,n-34)*.012;
 export const dmg=(p,item=weapon(p))=>{const w=WEAPONS[item.k];return w[3]*(w[1]===0?1.27:1)*(1+(item.t-1)*.21+(item.rarity||0)*.09)*(1+impact(effective(p,w[2])))*(w[1]===2&&p.slots[2]==='spark'?1.18:1);};
 export const recovery=(p,w)=>w[4]/Math.min(1.9,1+(w[2]===1?.027*effective(p,1):w[1]===2?.009*effective(p,2):0));
+const startingMerchant=(previous)=>({x:Math.round(WORLD.w*1310/2400),y:Math.round(WORLD.h*900/1760),i:0,kind:'shop',sold:previous?.sold??{},...(previous?.restocks?{restocks:previous.restocks}:{})});
 export function newRun(race,item,seed,pace=1){
  const g={race,seed:seed||1,rng:seed||1,pace,t:0,sim:0,kills:0,phase:0,state:'play',seq:0,spawnIn:.7,pending:[],entities:[],shots:[],fx:[],hazards:[],drops:[],feed:[],saved:null,saveDue:false,arena:null,traps:[],eliteAt:ELITE_INTERVAL,packAt:45,levelCue:0,waveCue:0};
  g.p={race,x:WORLD.w/2,y:WORLD.h/2,r:15,stats:RACES[race][2].slice(),lv:1,xp:0,points:0,gold:9,hp:0,bag:[{k:item,t:1,rarity:0}],equip:0,gear:{},armory:[],armorFinds:0,known:['wander'],slots:[null,null,'wander'],job:null,face:0,cd:0,roll:0,rollCd:0,iv:0,shield:0,skillCd:[0,0],swing:0,walk:0,rx:0,ry:0,combo:0,relics:[],orbitClock:0,relicCD:0,relicHits:0,thornCD:0,frostBellCd:0,salveCount:0,shift:0,brace:0,raceCd:0,raceSurge:0,raceKills:0,raceStance:0,raceSpores:0,raceAnchor:null,jobCd:0,jobWard:0};
@@ -369,7 +370,7 @@ export function newRun(race,item,seed,pace=1){
  g.p.known.push(opening);g.p.slots[0]=opening;g.p.hp=maxHP(g.p);
  const pos=(x,y)=>({x:Math.round(x*WORLD.w/2400),y:Math.round(y*WORLD.h/1760)});
  g.boxes=[[1050,785],[1380,1060],[1260,535],[1670,827],[1810,495],[1320,1280],[665,1010],[735,560],[420,730],[1960,1100],[765,1395],[1450,1460],[2110,1390],[365,1330],[2070,385],[1120,315],[410,375]].map(([x,y])=>({...pos(x,y),kind:'chest',open:false}));
- g.merchants=[[1390,935],[628,822],[1810,775],[940,1335],[1580,386],[1855,1475]].map(([x,y],i)=>({...pos(x,y),i,kind:'shop',sold:{}}));
+ g.merchants=[startingMerchant()];
  return g;
 }
 export function note(g,s){g.feed.unshift({s,life:3.5});g.feed=g.feed.slice(0,4);}
@@ -430,7 +431,7 @@ export function loot(g,o,boss=false){if(!o||o.open||o.kind!=='chest'||(!boss&&di
  return true;}
 
 export function snapshot(g){const o={};for(const k of ['race','seed','rng','pace','t','sim','kills','phase','seq','spawnIn','p','boxes','merchants','drops','eliteAt','packAt'])o[k]=copy(g[k]);g.saved=o;}
-export function retry(g){if(!g.saved)return null;const n=Object.assign(newRun(g.race,weapon(g.p).k,g.seed,g.pace),copy(g.saved));n.p.gear??={};n.p.armory??=[];n.p.armorFinds??=0;n.p.frostBellCd??=0;n.p.salveCount??=0;n.p.raceCd??=0;n.p.raceSurge??=0;n.p.raceKills??=n.kills;if(n.p.raceAnchor)n.p.raceCd=Math.max(n.p.raceCd,ancestryCooldown(n.p));n.p.raceAnchor=null;n.p.raceStance??=0;n.p.raceSpores??=0;n.p.jobCd??=0;n.p.jobWard??=0;n.p.echoStrike=null;n.saved=copy(g.saved);n.p.iv=1.4;return n;}
+export function retry(g){if(!g.saved)return null;const n=Object.assign(newRun(g.race,weapon(g.p).k,g.seed,g.pace),copy(g.saved));n.merchants=[startingMerchant(n.merchants?.find(m=>m.i===0))];n.p.gear??={};n.p.armory??=[];n.p.armorFinds??=0;n.p.frostBellCd??=0;n.p.salveCount??=0;n.p.raceCd??=0;n.p.raceSurge??=0;n.p.raceKills??=n.kills;if(n.p.raceAnchor)n.p.raceCd=Math.max(n.p.raceCd,ancestryCooldown(n.p));n.p.raceAnchor=null;n.p.raceStance??=0;n.p.raceSpores??=0;n.p.jobCd??=0;n.p.jobWard??=0;n.p.echoStrike=null;n.saved={...copy(g.saved),merchants:copy(n.merchants)};n.p.iv=1.4;return n;}
 function fx(g,k,x,y,r,c,life=.35,extras={}){g.fx.push({k,x,y,r,c,life,max:life,...extras});}
 function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dead)return;
  const front=Math.abs(angle(Math.atan2(y-e.y,x-e.x),e.a))<.9;

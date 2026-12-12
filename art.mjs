@@ -1,4 +1,4 @@
-import {WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=15';
+import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=16';
 const TAU=Math.PI*2, Y=FLOOR_Y, ink='#1b1721';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -487,6 +487,20 @@ export function art(canvas){
    }
   }
  }
+ function enemyPortrait(k,canvas){
+  const look=ENEMY_GUIDE[k];if(!look)return false;
+  const previous=c;c=canvas.getContext('2d');if(!c){c=previous;return false;}
+  c.save();
+  try{
+   c.clearRect(0,0,canvas.width,canvas.height);
+   const large=look.kind!=='normal',scale=Math.min(canvas.width/(large?85:67),canvas.height/(large?80:61));
+   c.setTransform(scale,0,0,scale,canvas.width/2,canvas.height*.9);
+   c.lineJoin=c.lineCap='round';
+   ellipse(0,1,look.kind==='normal'?15:24,4,'#11151b85');
+   enemyBody({k,hue:look.hue},0,1,0);
+  }finally{c.restore();c=previous;}
+  return true;
+ }
  function mobSprite(e,face,fl,steps){
   const k=e.k,b=k==='wisp'||k==='mite'?Math.round(steps*3):0;
   const dir=k==='guard'?Math.round(Math.atan2(Math.sin(face),Math.abs(Math.cos(face)))*5):0;
@@ -649,5 +663,5 @@ export function art(canvas){
   }
   for(let i=0;i<30;i++){let x=(i*131.72+Math.sin(time*.36+i*3)*29+w)%w,y=(i*77.41-time*(2+i%3)+h*100)%h;ellipse(x,y,1.1,1.1,i%7?'#ffe8b871':'#ffa28de4');}
  }
- resize();return {resize,requestResize,render,world,at,bodyVisible,cam};
+ resize();return {resize,requestResize,render,world,at,bodyVisible,enemyPortrait,cam};
 }

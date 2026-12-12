@@ -1,4 +1,4 @@
-import * as C from './core.mjs?v=15';
+import * as C from './core.mjs?v=16';
 
 const sections={
  relics:{label:'遺物',note:'持っているだけで働く。エリートの宝箱から、ときどき見つかる。'},
@@ -13,12 +13,12 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const badge=(s,color)=>'<span class="codex-chip"'+(color?' style="--chip:'+esc(color)+'"':'')+'>'+esc(s)+'</span>';
 const elementBadge=(k,prefix='',suffix='')=>{const el=C.ELEMENTS[k];return el?badge(prefix+el.icon+' '+el.name+suffix,el.color):'';};
 const glyph=(s,el)=>'<span aria-hidden="true" class="codex-glyph"'+(el?' style="--chip:'+esc(C.ELEMENTS[el]?.color||'')+'"':'')+'>'+esc(s)+'</span>';
-const item=(name,icon,badges,body='')=>'<article class="codex-entry"><div class="codex-emblem" aria-hidden="true">'+icon+'</div><div class="codex-data"><h4>'+esc(name)+'</h4><div class="codex-chips">'+badges.join('')+'</div>'+(body?'<p>'+esc(body)+'</p>':'')+'</div></article>';
+const item=(name,icon,badges,body='',enemy=false)=>'<article class="codex-entry'+(enemy?' codex-enemy':'')+'"><div class="codex-emblem" aria-hidden="true">'+icon+'</div><div class="codex-data"><h4>'+esc(name)+'</h4><div class="codex-chips">'+badges.join('')+'</div>'+(body?'<p>'+esc(body)+'</p>':'')+'</div></article>';
 const group=(title,cards)=>'<section class="codex-group"><h3>'+esc(title)+' <small>'+cards.length+'</small></h3><div class="codex-grid">'+cards.join('')+'</div></section>';
 const pct=x=>(x>=0?'+':'−')+Math.round(Math.abs(x)*100)+'%';
 const bellNames=['第一の鐘','第二の鐘','第三の鐘'];
 const enemyGroups={
- mobs:['normal','森の群れ','◇'],elites:['elite','精鋭の影','✷'],bosses:['boss','鐘を守る者','♜']
+ mobs:['normal','森の群れ'],elites:['elite','精鋭の影'],bosses:['boss','鐘を守る者']
 };
 
 function entries(kind,slotIcon){
@@ -33,12 +33,12 @@ function entries(kind,slotIcon){
   for(const [el,v] of Object.entries(m.res))if(v)tags.push(elementBadge(el,'耐性 ', ' '+pct(v)));
   return item(a[0],slotIcon(part),tags);
  }))).join('');
- const [rank,title,icon]=enemyGroups[kind];
- const bestiary=Object.values(C.ENEMY_GUIDE||{}).filter(e=>e.kind===rank);
- const enemy=e=>item(e.name,glyph(icon,e.element),[
+ const [rank,title]=enemyGroups[kind];
+ const bestiary=Object.entries(C.ENEMY_GUIDE).filter(([,e])=>e.kind===rank);
+ const enemy=([k,e])=>item(e.name,'<canvas class="enemy-portrait" width="144" height="120" data-enemy-portrait="'+esc(k)+'"></canvas>',[
   elementBadge(e.element||'neutral','攻撃 '),elementBadge(e.weak,'弱点 '),elementBadge(e.resist,'耐性 ')
- ],e.behavior);
- if(kind==='bosses'&&bestiary.every(e=>e.bell>=1&&e.bell<=3))return bellNames.map((n,i)=>group(n,bestiary.filter(e=>e.bell===i+1).map(enemy))).join('');
+ ],e.behavior,true);
+ if(kind==='bosses'&&bestiary.every(([,e])=>e.bell>=1&&e.bell<=3))return bellNames.map((n,i)=>group(n,bestiary.filter(([,e])=>e.bell===i+1).map(enemy))).join('');
  return group(title,bestiary.map(enemy));
 }
 
