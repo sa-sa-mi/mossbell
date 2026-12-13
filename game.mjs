@@ -1,6 +1,6 @@
 import * as C from './core.mjs?v=23';
 import {art} from './art.mjs?v=24';
-import {codexPanel,CODEX_REGIONS} from './codex.mjs?v=23';
+import {codexPanel,CODEX_REGIONS} from './codex.mjs?v=25';
 import {createSoundEngine} from './sound.mjs?v=23';
 import * as S from './story.mjs?v=23';
 import * as E from './story-economy.mjs?v=23';
@@ -11,6 +11,8 @@ const el=id=>document.getElementById(id), canvas=el('field'),view=art(canvas),ov
 const bind=(id,fn)=>el(id).addEventListener('click',fn);
 const CAT=['近接','物理遠距離','魔法遠距離'], ST=['筋力','敏捷','知力','体力'];
 const marks={human:'灯',orc:'牙',elf:'角'};
+// Paused for the public build. Keep the campaign and its storage keys intact.
+const STORY_ENABLED=false;
 const SAVE='mossbell-hall-v1', CONT='mossbell-run-checkpoint-v1', STORY_SAVE='mossbell-forest-story-v1', STORY_PRE_CAMPAIGN='mossbell-forest-before-campaign-v1';
 let entryMode='run',storyScreen='camp',storyFeedback='',storyReturn='play',storyHelpBack='menu',saveElapsed=0,storyRematch='';
 const storyUI={forgeGroup:'weapon',recipe:'',material:'',mapView:'local',forgeAll:false,stashGear:false};
@@ -191,7 +193,7 @@ function guidePanel(){
   ['06','三つの鐘とチェックポイント','<b>5分・10分・15分</b>にボスが出る。次の相手の弱点は小地図の下。戦闘中は時計が止まる。撃破表示のあと、最初のボスなら転職し、最初の2勝のあとにチェックポイント。倒されたらそこから再開できる。最後まで勝てば殿堂に記録される。']
  ];
  const cards=topics.map(([n,title,body])=>'<article class="guide-card"><h3><span>'+n+'</span>'+title+'</h3><p>'+body+'</p></article>').join('');
- return '<div class="panel guide-panel"><header class="guide-header"><div><div class="eyebrow">FIELD GUIDE</div><h2>遊び方</h2></div><div class="guide-actions">'+(helpBack==='home'?button('ストーリーの遊び方','storyhelp','','quiet'):'')+button('武器の手引き','arsenal','','quiet')+button(helpBack==='menu'?'手帳に戻る':'タイトルへ','helpback','','primary')+'</div></header><div class="guide-scroll" role="region" tabindex="0" aria-label="遊び方の手順">'+cards+'</div></div>';
+ return '<div class="panel guide-panel"><header class="guide-header"><div><div class="eyebrow">FIELD GUIDE</div><h2>遊び方</h2></div><div class="guide-actions">'+(STORY_ENABLED&&helpBack==='home'?button('ストーリーの遊び方','storyhelp','','quiet'):'')+button('武器の手引き','arsenal','','quiet')+button(helpBack==='menu'?'手帳に戻る':'タイトルへ','helpback','','primary')+'</div></header><div class="guide-scroll" role="region" tabindex="0" aria-label="遊び方の手順">'+cards+'</div></div>';
 }
 function statline(vals){return vals.map((s,i)=>C.STAT[i]+' '+s).join('　');}
 function panel(code,title,sub,content,actions='',extra=''){return '<div class="panel '+extra+'"><div class="eyebrow">'+code+'</div><h2>'+title+'</h2>'+(sub?'<p class="sub">'+sub+'</p>':'')+content+(actions?'<div class="actions">'+actions+'</div>':'')+'</div>';}
@@ -209,7 +211,10 @@ function drawMenu(focus=false){
   show('<div class="boss-clear-banner" role="status" aria-live="polite"><span class="boss-clear-bell" aria-hidden="true">◆</span><div class="eyebrow">'+(g.story?safe(fieldInfo(g).name):'第'+['一','二','三'][b.bell-1]+'の鐘')+'</div><h2>BOSS DEFEATED</h2><p>'+safe(b.name)+'を撃破</p>'+(g.story&&b.detail?'<p class="story-clear-reward">'+safe(b.detail)+'</p>':'')+'<div class="boss-clear-divider" aria-hidden="true"></div></div>');
  }else if(screen==='home'){
   const saved=savedCheckpoint();
-  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">三つの鐘に挑むか、木刀一本で森を旅するか。</p><div class="hero-modes"><div><span class="eyebrow">STORY / キャンペーン</span>'+button('ストーリー','storyintro','','primary')+'</div><div><span class="eyebrow">ROGUELIKE / 15分</span>'+button('15分ラン','start','')+(saved?button('鐘の続きから','load','','quiet'):'')+'</div></div><div class="actions">'+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 24</div></div>');
+  const storyOption=STORY_ENABLED?'<div><span class="eyebrow">STORY / キャンペーン</span>'+button('ストーリー','storyintro','','primary')+'</div>':'';
+  const runOptions=button('15分ラン','start','','primary')+(saved?button('鐘の続きから','load','','quiet'):'');
+  const entry=STORY_ENABLED?'<div class="hero-modes">'+storyOption+'<div><span class="eyebrow">ROGUELIKE / 15分</span>'+runOptions+'</div></div>':'<div class="actions">'+runOptions+'</div>';
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">15分で自分だけの戦い方を組み、三つの鐘に挑もう。</p>'+entry+'<div class="actions">'+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button(mute?'音：オフ':'音：オン','mute','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 25</div></div>');
  }else if(screen==='storyintro'||screen==='storyreplace'){
   const state=savedStoryState(),saved=state.game;
   const summary=saved?'セーブ：Lv '+saved.p.lv+' ・ '+fieldInfo(saved).name+(saved.story.campaign?.mode==='hard'?' ・ ハード':saved.story.campaign?.completed?' ・ ストーリークリア済み':''):'';
@@ -240,7 +245,7 @@ function drawMenu(focus=false){
  }else if(screen==='arsenal'){
   show(arsenalPanel());
  }else if(screen==='codex'){
-  show(codexPanel(codexKind,slotIcon,codexRegion));
+  show(codexPanel(codexKind,slotIcon,codexRegion,STORY_ENABLED));
   for(const portrait of ov.querySelectorAll('[data-enemy-portrait]'))view.enemyPortrait(portrait.dataset.enemyPortrait,portrait);
  }else if(screen==='hall'){
   const h=hall();show(panel('HALL OF ECHOES','冒険者の殿堂','第三の鐘を越えた旅人の姿を、使った武器や能力とともに残す。',h.length?'<div class="scroller">'+h.map(v=>'<div class="listrow hall-entry"><div><b>'+safe(C.RACES[v.race][0]+' / '+(C.JOBS[v.job]?.[0]??'旅人'))+'</b><small>LV '+safe(v.lv)+' ・ '+safe(v.kills)+'体撃破 ・ '+safe(C.WEAPONS[v.item.k][0])+' '+safe(v.item.t)+'</small><small>'+safe(statline(v.stats))+'</small><small>'+v.slots.map(s=>safe(C.SKILLS[s]?.[0]||'―')).join(' / ')+'</small></div><small>'+timefmt(Number(v.seconds)||0)+'</small></div>').join('')+'</div>':'<p class="journal">まだ記録はない。最初の鐘を聞きにいこう。</p>',button('戻る','home','','quiet')));
@@ -293,6 +298,7 @@ function currentShop(){
  }
  const o=C.nearest(g);if(!o)return;if(o.kind==='chest'){C.loot(g,o);sound('loot');if(g.pending.length)change('choose');}else{merchant=o.i;change('trade');}}
 function act(k,v){let p=g?.p;
+ if(!STORY_ENABLED&&(k.startsWith('story')||k==='codexregion'||(k==='codextab'&&v==='campaign')))return;
  if(k==='home'){g=null;entryMode='run';change('home');}
  if(k==='storyintro'||k==='storyreplace'){change(k);return;}
  if(k==='storynew'){entryMode='story';g=null;change('race');return;}

@@ -63,10 +63,10 @@ function entries(kind,slotIcon){
  return group(title,bestiary.map(enemy));
 }
 
-export function codexPanel(kind='relics',slotIcon=k=>glyph('◇'),campaignRegion='plains'){
- if(!Object.hasOwn(sections,kind))kind='relics';
+export function codexPanel(kind='relics',slotIcon=k=>glyph('◇'),campaignRegion='plains',showCampaign=true){
+ if(!Object.hasOwn(sections,kind)||(!showCampaign&&kind==='campaign'))kind='relics';
  const campaign=kind==='campaign'?campaignIndex(campaignRegion):null;
- const tabs=Object.entries(sections).map(([id,{label}])=>'<button type="button" class="tab" data-act="codextab" data-v="'+id+'" aria-pressed="'+(kind===id)+'">'+label+'</button>').join('');
+ const tabs=Object.entries(sections).filter(([id])=>showCampaign||id!=='campaign').map(([id,{label}])=>'<button type="button" class="tab" data-act="codextab" data-v="'+id+'" aria-pressed="'+(kind===id)+'">'+label+'</button>').join('');
  return '<div class="panel codex-panel"><header class="codex-head"><div><div class="eyebrow">FOREST ARCHIVE</div><h2>森の図鑑</h2></div><button type="button" class="btn quiet codex-home" data-act="home">タイトルへ</button></header>'+
   '<nav class="tabrow codex-tabs" aria-label="図鑑の分類">'+tabs+'</nav>'+(campaign?.nav??'')+
   '<p class="codex-intro">'+sections[kind].note+'</p><div class="codex-scroll" role="region" tabindex="0" aria-label="'+sections[kind].label+'の一覧">'+(campaign?.list??entries(kind,slotIcon))+'</div></div>';
