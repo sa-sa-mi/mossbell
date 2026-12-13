@@ -951,3 +951,7 @@ html:not(.story-mode) .story-only{display:none}
 .auto-tile{border:1px solid #475c6a;border-radius:6px;background:#22323f;padding:6px;line-height:1.2}
 .auto-tile b{display:block;font-size:13px}.auto-tile small{font-size:10px;color:#dbca8b}.auto-tile p{margin:3px 0 0;font-size:11px;color:#d5e3e5}
 @container game-screen (max-height:360px){#autoArts:not([hidden]){top:calc(var(--safe-top) + 42px);gap:2px;max-width:112px}.auto-chip{padding:2px 3px;gap:2px;font-size:9px}.auto-chip small{font-size:8px}}
+/* Keep status messages clear of the speed toggle and the new skill ribbon. */
+#waveTag:not([hidden]),#bossArenaNote:not([hidden]){position:absolute;left:calc(var(--safe-left) + 61px)}
+#waveTag:not([hidden]){top:calc(var(--safe-top) + 5px)}
+#bossArenaNote:not([hidden]){top:calc(var(--safe-top) + 27px);white-space:nowrap}
