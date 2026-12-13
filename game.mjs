@@ -1,6 +1,6 @@
 import {OPTIONS_KEY,UI_SIZES,options as normalizeOptions,frameBudget,nearbyTap} from './mobile-options.mjs?v=28';
-import * as P from './progression.mjs?v=28';
-import * as C from './core.mjs?v=28';
+import * as P from './progression.mjs?v=29';
+import * as C from './core.mjs?v=29';
 import {art} from './art.mjs?v=28';
 import {codexPanel,CODEX_REGIONS} from './codex.mjs?v=28';
 import {createSoundEngine} from './sound.mjs?v=28';
@@ -19,7 +19,7 @@ const SAVE='mossbell-hall-v1', CONT='mossbell-run-checkpoint-v1', STORY_SAVE='mo
 let settingsBack='home',prefs=normalizeOptions(null);
 try{prefs=normalizeOptions(JSON.parse(localStorage.getItem(OPTIONS_KEY)||'null'),localStorage.getItem('mossbell-mute')==='true');}catch{}
 let lossAward=null;
-let loopLevel=0,upTab='base',runAward=null,runSetup=null;
+let loopLevel=0,selectedMode='standard',upTab='base',runAward=null,runSetup=null;
 let entryMode='run',storyScreen='camp',storyFeedback='',storyReturn='play',storyHelpBack='menu',saveElapsed=0,storyRematch='';
 const storyUI={forgeGroup:'weapon',recipe:'',material:'',mapView:'local',forgeAll:false,stashGear:false};
 let storyClear={},difficultyTo='hard',pendingStoryRestore=null,checkedLegacyBackup=false,autoSavePending=false;
@@ -59,11 +59,14 @@ function upgradeScreen(){
  return '<div class="panel upgrade-panel"><header><div><div class="eyebrow">LEGACY</div><h2>恒久強化</h2></div>'+button('タイトルへ','home','','quiet')+'</header><p class="upgrade-caption">持ち帰った銀貨 <b>'+state.silver+'</b>　・　通算クリア <b>'+state.clears+'</b><br>強化は次の新しいランから有効。遺物・スキルはラン中に入手して初めて効果を発揮します。</p><nav class="upgrade-tabs" aria-label="恒久強化の分類">'+tabs+'</nav><div class="upgrade-grid" data-scroll="legacy-'+upTab+'">'+list+'</div></div>';
 }
 function difficultyScreen(){
- const state=readProfile(),opts=Array.from({length:P.MAX_PLUS+1},(_,i)=>'<button type="button" data-act="setplus" data-v="'+i+'" class="btn '+(loopLevel===i?'primary':'quiet')+'" aria-pressed="'+(loopLevel===i)+'" '+(i>state.plus?'disabled':'')+'>'+ (i?'+'+i:'通常')+'</button>').join('');
- const {hp,power,xp}=P.modifiers(loopLevel);
- const enemies=C.PLUS_BEASTS.filter(([,n])=>n<=loopLevel).map(([k])=>C.ENEMY_GUIDE[k].name);
- const detail='敵HP '+Math.round(hp*100)+'%　・　敵の攻撃力 '+Math.round(power*100)+'%　・　取得XP '+Math.round(xp*100)+'%';
- return panel('NEW RUN','難易度を選ぶ','最高難易度をクリアすると次が解放されます。低い難易度のクリアも、種族などの解放にカウントされます。','<div class="difficulty-grid">'+opts+'</div><p class="journal">'+detail+(enemies.length?'<br>新たな敵：'+enemies.join('、'):'')+'</p>',button('種族を選ぶ','chooseorigin','','primary')+button('戻る','home','','quiet'),'difficulty-panel');
+ const state=readProfile(),opts=Array.from({length:P.MAX_PLUS-P.MIN_PLUS+1},(_,j)=>{
+  const i=j+P.MIN_PLUS;
+  return '<button type="button" data-act="setplus" data-v="'+i+'" class="btn '+(loopLevel===i?'primary':'quiet')+'" aria-pressed="'+(loopLevel===i)+'" '+(i>state.plus?'disabled':'')+'>'+P.difficultyLabel(i)+'</button>';
+ }).join('');
+ const modes=Object.entries(P.MODE).map(([id,m])=>'<button type="button" data-act="setmode" data-v="'+id+'" class="btn '+(id===selectedMode?'primary':'quiet')+'" aria-pressed="'+(id===selectedMode)+'">'+m.label+'ラン</button>').join('');
+ const {hp,power,xp}=P.modifiers(loopLevel),m=P.MODE[selectedMode];
+ const detail='敵HP '+Math.round(hp*100)+'% · 敵の攻撃力 '+Math.round(power*100)+'% · 取得XP '+Math.round(xp*m.xp*100)+'%<br><b>銀貨の持ち帰り '+Math.round(P.silverRate(loopLevel)*100)+'%</b> · クリア報酬 +'+P.clearBonus(loopLevel,selectedMode)+'枚';
+ return panel('NEW RUN','ランを設定','マイナス難易度は最初から選べます。次の難易度は、通常以上の解放済み最高難易度をクリアすると解放。','<div class="run-mode-grid" role="group" aria-label="ランの長さ">'+modes+'</div><p class="run-mode-caption">'+m.bells.map(t=>t/60+'分').join('・')+'にボス。どちらのランも通算クリアにカウントされます。</p><div class="difficulty-grid" role="group" aria-label="難易度">'+opts+'</div><p class="journal">'+detail+'</p>',button('種族を選ぶ','chooseorigin','','primary')+button('戻る','home','','quiet'),'difficulty-panel');
 }
 function savedCheckpoint(){
  try{const o=JSON.parse(localStorage.getItem(CONT)||'null');
@@ -121,7 +124,7 @@ function discardCheckpoint(){if(!g)return;try{if(savedCheckpoint()?.seed===g.see
 function bankDefeat(){
  lossAward=null;storeNotice='';
  if(!g||g.story||g.pace!==1||g.state!=='dead')return;
- const earned=P.claimLoss(readProfile(),'run:'+g.seed,g.p.gold);
+ const earned=P.claimLoss(readProfile(),'run:'+g.seed,g.p.gold,g.loop?.plus);
  if(!earned)return;
  if(earned.silver&&!saveProfile(earned.state)){storeNotice='銀貨を保存できませんでした。';return;}
  lossAward=earned;
@@ -130,7 +133,7 @@ function remember(){
  if(g?.story||savedWin||g.pace!==1||g.state!=='won')return;
  savedWin=true;runAward=null;storeNotice='';
  const oldHall=hall(),id='run:'+g.seed;
- const earned=P.claim(readProfile(),id,g.loop?.plus??0,g.p.gold);
+ const earned=P.claim(readProfile(),id,g.loop?.plus??0,g.p.gold,g.loop?.mode);
  if(earned&&!saveProfile(earned.state)){
   savedWin=false;storeNotice='このブラウザでは銀貨と解放状況を保存できませんでした。';return;
  }
@@ -243,7 +246,7 @@ function guidePanel(){
   ['03','レベルアップしたらステータスポイントを振る','敵を倒すと経験値が直接入り、1レベルにつき<b>ステータスポイント（SP）が3点</b>たまる。<b>Esc</b>（スマホは右上の<b>Ⅱ</b>）で手帳を開き、<b>「装備・ステータス」→ ステータスの＋1／＋3</b>。未使用のSPがあると手帳アイコンが金色に光る。新しい装備もアイコンと手荷物の「NEW」で確認できる。振らずに貯めてもいい。迷ったら、武器の<b>適正</b>に振るか、倒されやすければVITに。<br><b>STR 筋力</b>：大剣など。<b>AGI 敏捷</b>：弓・双剣などと移動。<b>INT 知力</b>：杖など。<b>VIT 体力</b>：最大HPと防御。適正は装備条件ではなく、その武器の威力が伸びる能力。'],
   ['04','固有スキルとスキルは別枠','<b>固有スキル</b>は種族ごとに最初から使える専用の技。<b>R</b>（スマホは<b>固有</b>）で発動し、再使用まで待つ。<b>アクティブスキル</b>は<b>Q／E</b>（スマホは<b>Ⅰ／Ⅱ</b>）で使う。<b>パッシブ</b>は装備中ずっと働く。手帳の<b>「スキル」</b>で技の効果や残りの装備枠を確認し、覚えた技を付け替えられる。'],
   ['05','行商人・レア宝箱','不要な装備は手荷物で<b>分解</b>して銀貨に。残したい品は<b>☆ お気に入り</b>で保護。行商人では武器・防具を買え、鍛造や品揃えの入れ替えもできる。毎分登場する<b>エリート</b>はレア宝箱を落とし、ときどき装備枠を使わない<b>遺物</b>も手に入る。'],
-  ['06','三つの鐘とチェックポイント','<b>5分・10分・15分</b>にボスが出る。次の相手の弱点は小地図の下。戦闘中は時計が止まる。撃破表示のあと、最初のボスなら転職し、最初の2勝のあとにチェックポイント。倒されたらそこから再開できる。最後まで勝てば殿堂に記録される。'],
+  ['06','三つの鐘とチェックポイント','<b>5分・10分・15分</b>（15分ラン）か<b>2分・5分</b>（5分ラン）にボスが出る。次の相手の弱点は小地図の下。戦闘中は時計が止まる。最初のボスで転職し、中ボスのあとにチェックポイント。倒されたらそこから再開できる。最後まで勝てば殿堂に記録される。'],
   ['07','体力回復とテスト用2倍速','通常の回復の節目は、5分・10分の中ボス撃破時（全回復）。レベルアップや店では回復しません。種族・スキル・遺物によっては戦闘中にも回復できます。左上の <b>1×／2×</b> でランの速度を切り替えられます。音量やUIの大きさはタイトルと手帳の設定から変更できます。'],
   ['08','銀貨の持ち帰りと難易度','クリアでも敗北でも、手元に残った銀貨を持ち帰る。クリアではさらに報酬が加わる。チェックポイント再挑戦では同じ銀貨を二重に受け取れない。持ち帰った銀貨はタイトルの<b>恒久強化</b>で次のランを強化できる。クリア回数で種族・武器・職業・スキルを解放。今遊べる最高難易度をクリアすると、次の難易度が選べる。']
  ];
@@ -280,7 +283,7 @@ function settingsPanel(){
   group('サウンド','効果音とボス撃破の音楽', 'opt-audio', [['on','オン'],['off','オフ']],prefs.audio?'on':'off')+
   group('音量','ゲーム全体の音量', 'opt-volume', [['0.3','小'],['0.65','中'],['1','大']],String(prefs.volume))+
   group('UIサイズ','文字・メニュー・スマホのボタンの大きさ', 'opt-size',[['small','小さめ'],['normal','標準'],['large','大きめ']],prefs.size)+
-  group('ゲーム速度','15分ランの動きと時間を変更。プレイ中も左上から切り替えられます。', 'opt-speed',[['1','1倍'],['2','2倍']],String(prefs.speed))+
+  group('ゲーム速度','ラン中の動きと時間を変更。プレイ中も左上から切り替えられます。', 'opt-speed',[['1','1倍'],['2','2倍']],String(prefs.speed))+
   '</div></div>';
 }
 function change(s){if(s!==screen){ov.scrollTop=0;clearSalvage();if(s==='dead')bankDefeat();}screen=s;resetInput();drawMenu(true);syncLayout();}
@@ -295,13 +298,13 @@ function drawMenu(focus=false){
  if(screen==='play'){show('');return;}
  if(screen==='bossclear'){
   const b=g.bossCleared;
-  show('<div class="boss-clear-banner" role="status" aria-live="polite"><span class="boss-clear-bell" aria-hidden="true">◆</span><div class="eyebrow">'+(g.story?safe(fieldInfo(g).name):'第'+['一','二','三'][b.bell-1]+'の鐘')+'</div><h2>BOSS DEFEATED</h2><p>'+safe(b.name)+'を撃破</p>'+(!g.story&&b.bell<3?'<p class="story-clear-reward">HPが全回復</p>':'')+(g.story&&b.detail?'<p class="story-clear-reward">'+safe(b.detail)+'</p>':'')+'<div class="boss-clear-divider" aria-hidden="true"></div></div>');
+  show('<div class="boss-clear-banner" role="status" aria-live="polite"><span class="boss-clear-bell" aria-hidden="true">◆</span><div class="eyebrow">'+(g.story?safe(fieldInfo(g).name):'第'+['一','二','三'][b.bell-1]+'の鐘')+'</div><h2>BOSS DEFEATED</h2><p>'+safe(b.name)+'を撃破</p>'+(!g.story&&b.bell<C.bellTimes(g).length?'<p class="story-clear-reward">HPが全回復</p>':'')+(g.story&&b.detail?'<p class="story-clear-reward">'+safe(b.detail)+'</p>':'')+'<div class="boss-clear-divider" aria-hidden="true"></div></div>');
  }else if(screen==='home'){
   const saved=savedCheckpoint();
   const storyOption=STORY_ENABLED?'<div><span class="eyebrow">STORY / キャンペーン</span>'+button('ストーリー','storyintro','','primary')+'</div>':'';
-  const runOptions=button('15分ラン','start','','primary')+(saved?button('鐘の続きから','load','','quiet'):'');
-  const entry=STORY_ENABLED?'<div class="hero-modes">'+storyOption+'<div><span class="eyebrow">ROGUELIKE / 15分</span>'+runOptions+'</div></div>':'<div class="actions">'+runOptions+'</div>';
-  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">15分で自分だけの戦い方を組み、三つの鐘に挑もう。</p>'+entry+'<div class="actions">'+button('恒久強化','legacy')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button('設定','settings','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 28</div></div>');
+  const runOptions=button('ランを始める','start','','primary')+(saved?button(P.runMode(saved).label+'ランの続き','load','','quiet'):'');
+  const entry=STORY_ENABLED?'<div class="hero-modes">'+storyOption+'<div><span class="eyebrow">ROGUELIKE / 5分・15分</span>'+runOptions+'</div></div>':'<div class="actions">'+runOptions+'</div>';
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">5分か15分。自分だけの戦い方を組み、森の鐘に挑もう。</p>'+entry+'<div class="actions">'+button('恒久強化','legacy')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button('設定','settings','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 29</div></div>');
  }else if(screen==='settings'){
   show(settingsPanel());
  }else if(screen==='legacy'){
@@ -341,7 +344,7 @@ function drawMenu(focus=false){
   show(codexPanel(codexKind,slotIcon,codexRegion,STORY_ENABLED));
   for(const portrait of ov.querySelectorAll('[data-enemy-portrait]'))view.enemyPortrait(portrait.dataset.enemyPortrait,portrait);
  }else if(screen==='hall'){
-  const h=hall();show(panel('HALL OF ECHOES','冒険者の殿堂','第三の鐘を越えた旅人の姿を、使った武器や能力とともに残す。',h.length?'<div class="scroller">'+h.map(v=>'<div class="listrow hall-entry"><div><b>'+safe(C.RACES[v.race][0]+' / '+(C.JOBS[v.job]?.[0]??'旅人'))+'</b><small>LV '+safe(v.lv)+' ・ '+(Number.isInteger(v.plus)&&v.plus>0?'難易度 +'+v.plus+' ・ ':'')+safe(v.kills)+'体撃破 ・ '+safe(C.WEAPONS[v.item.k][0])+' '+safe(v.item.t)+'</small><small>'+safe(statline(v.stats))+'</small><small>'+v.slots.map(s=>safe(C.SKILLS[s]?.[0]||'―')).join(' / ')+'</small></div><small>'+timefmt(Number(v.seconds)||0)+'</small></div>').join('')+'</div>':'<p class="journal">まだ記録はない。最初の鐘を聞きにいこう。</p>',button('戻る','home','','quiet')));
+  const h=hall();show(panel('HALL OF ECHOES','冒険者の殿堂','最後の鐘を越えた旅人の姿を、使った武器や能力とともに残す。',h.length?'<div class="scroller">'+h.map(v=>'<div class="listrow hall-entry"><div><b>'+safe(C.RACES[v.race][0]+' / '+(C.JOBS[v.job]?.[0]??'旅人'))+'</b><small>LV '+safe(v.lv)+' ・ '+P.runMode({loop:v}).label+'ラン ・ '+P.difficultyLabel(Number.isInteger(v.plus)?v.plus:0)+' ・ '+safe(v.kills)+'体撃破 ・ '+safe(C.WEAPONS[v.item.k][0])+' '+safe(v.item.t)+'</small><small>'+safe(statline(v.stats))+'</small><small>'+v.slots.map(s=>safe(C.SKILLS[s]?.[0]||'―')).join(' / ')+'</small></div><small>'+timefmt(Number(v.seconds)||0)+'</small></div>').join('')+'</div>':'<p class="journal">まだ記録はない。最初の鐘を聞きにいこう。</p>',button('戻る','home','','quiet')));
  }else if(screen==='menu'){
   const p=g.p,active=['kit','skills','relics',...(g.story?['materials']:[])],labels=['装備・ステータス','スキル','遺物','素材'];
   const toolbar='<div class="journal-icons" role="group" aria-label="一時停止の操作">'+
@@ -376,7 +379,7 @@ function drawMenu(focus=false){
  }else if(screen==='quit'){
   show(panel('PAUSED','旅を中断する？','このランとチェックポイントは破棄されます。殿堂に残った記録は消えません。','',button('旅を続ける','menu','','primary')+button('中断してタイトル','abandon','','danger')));
  }else if(screen==='won'){
-  const p=g.p;const reward=runAward?'<p class="journal">持ち帰った銀貨 <b>+'+runAward.silver+'</b>（未使用 '+Math.max(0,p.gold-runAward.previous)+' ＋ クリア報酬）'+(runAward.newPlus?'<br>難易度 +'+runAward.newPlus+' 解放':'')+(runAward.unlocks?'<br>新規解放：'+unlockNames(runAward.unlocks):'')+'</p>':'';show(panel('THE THIRD BELL','第三の鐘を越えた','森の奥から、もう鐘は聞こえない。', '<div class="rows"><div class="listrow"><div class="info"><b>'+C.RACES[p.race][0]+' / '+C.JOBS[p.job][0]+'</b><small>LV '+p.lv+' ・ '+g.kills+'体撃破 ・ '+timefmt(g.sim)+' ・ '+C.WEAPONS[C.weapon(p).k][0]+'</small><small>'+statline(p.stats)+'</small></div></div></div>'+reward+'<p class="journal">'+(storeNotice||'この旅人を殿堂に刻んだ。次は違う武器で森へ。')+'</p>',button('恒久強化','legacy','','primary')+button('殿堂を見る','hall','','quiet')+button('新しい旅','start','','quiet')));
+  const p=g.p;const reward=runAward?'<p class="journal">持ち帰った銀貨 <b>+'+runAward.silver+'</b>（未使用分の換算 '+runAward.carried+' ＋ クリア報酬 '+runAward.bonus+'）'+(runAward.newPlus?'<br>難易度 +'+runAward.newPlus+' 解放':'')+(runAward.unlocks?'<br>新規解放：'+unlockNames(runAward.unlocks):'')+'</p>':'';show(panel('THE FINAL BELL',P.runMode(g).label+'ラン クリア','森の奥から、もう鐘は聞こえない。', '<div class="rows"><div class="listrow"><div class="info"><b>'+C.RACES[p.race][0]+' / '+C.JOBS[p.job][0]+'</b><small>LV '+p.lv+' ・ '+g.kills+'体撃破 ・ '+timefmt(g.sim)+' ・ '+C.WEAPONS[C.weapon(p).k][0]+'</small><small>'+statline(p.stats)+'</small></div></div></div>'+reward+'<p class="journal">'+(storeNotice||'この旅人を殿堂に刻んだ。次は違う武器で森へ。')+'</p>',button('恒久強化','legacy','','primary')+button('殿堂を見る','hall','','quiet')+button('新しい旅','start','','quiet')));
  }
  if(focus&&!usedTouch)ov.querySelector('button')?.focus({preventScroll:true});
 }
@@ -484,9 +487,10 @@ function act(k,v){let p=g?.p;
  }
  if(k==='abandon'){discardCheckpoint();g=null;change('home');}
  if(k==='load'){const o=savedCheckpoint();if(o){const s=C.newRun(o.race,C.weapon(o.p).k,o.seed);s.saved=o;g=C.retry(s);bagPick='';bagKind='w';view.cam.x=g.p.x;view.cam.y=g.p.y;savedWin=false;change('play');}}
- if(k==='start'||k==='restart'){entryMode='run';g=null;loopLevel=readProfile().plus;change('difficulty');}
- if(k==='setplus'&&screen==='difficulty'&&Number.isInteger(+v)&&+v>=0&&+v<=readProfile().plus){loopLevel=+v;drawMenu();}
- if(k==='chooseorigin'&&['difficulty','starter'].includes(screen)){runSetup=P.setup(readProfile(),loopLevel);if(!P.allowed({loop:runSetup},'race',previewRace))previewRace='human';change('race');}
+ if(k==='start'||k==='restart'){const previous=g?.loop;entryMode='run';g=null;loopLevel=k==='restart'?(previous?.plus??0):0;selectedMode=k==='restart'?P.modeId(previous?.mode):'standard';change('difficulty');}
+ if(k==='setplus'&&screen==='difficulty'&&Number.isInteger(+v)&&+v>=P.MIN_PLUS&&+v<=readProfile().plus){loopLevel=+v;drawMenu();if(!usedTouch)ov.querySelector('[data-act="setplus"][aria-pressed="true"]')?.focus({preventScroll:true});}
+ if(k==='setmode'&&screen==='difficulty'&&Object.hasOwn(P.MODE,v)){selectedMode=v;drawMenu();if(!usedTouch)ov.querySelector('[data-act="setmode"][aria-pressed="true"]')?.focus({preventScroll:true});}
+ if(k==='chooseorigin'&&['difficulty','starter'].includes(screen)){runSetup=P.setup(readProfile(),loopLevel,selectedMode);if(!P.allowed({loop:runSetup},'race',previewRace))previewRace='human';change('race');}
  if(k==='legacy'){g=null;upTab='base';change('legacy');}
  if(k==='uptab'&&screen==='legacy'&&['base','relic','skill','path'].includes(v)){upTab=v;drawMenu();}
  if(k==='upgrade'&&screen==='legacy'){
@@ -728,12 +732,12 @@ function hud(dt){const p=g.p;
  el('waveTag').hidden=!(screen==='play'&&g.waveCue>0);if(g.waveCue>0)el('waveTag').textContent=g.entities.some(e=>(e.elite||e.k==='elite')&&!e.dead)?'強敵が接近':'群れが接近';
  el('bossArenaNote').hidden=!g.arena;el('bossArenaNote').textContent=g.story?'ボスの結界内で戦う':'鐘の結界内で戦う';
  const  boss=g.entities.find(e=>e.boss&&!e.dead);el('identity').textContent='LV '+p.lv+'  ·  '+(C.JOBS[p.job]?.[0]||C.RACES[p.race][0]);el('pfp').textContent=ancestry(p.race).mark;el('hpFill').parentElement.classList.toggle('braced',p.brace>0);el('hpFill').style.width=(p.hp/C.maxHP(p)*100)+'%';el('hpValue').textContent=Math.ceil(p.hp)+' / '+C.maxHP(p);const xp=el('xpFill'),need=g.story?E.storyXpNeed(p.lv):C.xpNeed(p.lv),capped=!!g.story&&p.lv>=E.STORY_LEVEL_CAP,xpNow=capped?need:p.xp;xp.style.width=(xpNow/need*100)+'%';xp.parentElement.setAttribute('aria-valuemax',need);xp.parentElement.setAttribute('aria-valuenow',Math.floor(xpNow));xp.parentElement.setAttribute('aria-label',capped?'最大レベルに到達':'次のレベルまでの経験値');el('gold').textContent=p.gold;el('points').textContent=[p.points?'未使用SP '+p.points:'',news?'新着装備 '+news+'件':''].filter(Boolean).join(' ・ ')+(hints.length&&!usedTouch?' · Esc':'');
- const next=C.nextBoss?.(g),bellAt=(C.BELL_TIMES??[300,600,900])[g.phase]??900;
+ const next=C.nextBoss?.(g),bells=C.bellTimes(g),bellAt=bells[g.phase]??bells.at(-1);
  el('clock').textContent=boss?'BOSS':g.story?'':timefmt(bellAt-g.t);
  el('clock').hidden=!!g.story&&!boss;
  const place=el('storyFieldName'),info=g.story?fieldInfo(g):null;
  place.hidden=!info||!!boss;if(info)place.textContent=info.name;
- el('phaseLabel').textContent=info?((g.story.campaign?.mode==='hard'?'HARD / ':'STORY / ')+(info.id==='abyss'?'最終章':'第'+(info.index+1)+'章')):(g.loop?.plus?'難易度 +'+g.loop.plus+' ・ ':'')+(boss?'鐘が鳴った':'次の鐘 '+(g.phase+1)+' / 3');
+ el('phaseLabel').textContent=info?((g.story.campaign?.mode==='hard'?'HARD / ':'STORY / ')+(info.id==='abyss'?'最終章':'第'+(info.index+1)+'章')):(g.loop?.plus?'難易度 '+P.difficultyLabel(g.loop.plus)+' ・ ':'')+(boss?'鐘が鳴った':'次の鐘 '+(g.phase+1)+' / '+bells.length);
  el('storyMapBtn').hidden=!g.story||screen!=='play';
  const pouch=el('storyCapacity');
  pouch.hidden=!g.story;
@@ -766,7 +770,7 @@ function hud(dt){const p=g.p;
    else if(storyEvent.kind==='quest-clear'){sound('quest');writeStory();}
   }
  }
- el('bossHud').hidden=!boss;if(boss){el('bossName').textContent=boss.name;el('bossFill').style.width=Math.max(0,boss.hp/boss.max*100)+'%';}document.querySelectorAll('.clock-pips i').forEach((a,i)=>a.classList.toggle('on',i<g.phase));
+ el('bossHud').hidden=!boss;if(boss){el('bossName').textContent=boss.name;el('bossFill').style.width=Math.max(0,boss.hp/boss.max*100)+'%';}document.querySelectorAll('.clock-pips i').forEach((a,i)=>{a.hidden=i>=bells.length;a.classList.toggle('on',i<g.phase);});
  el('bossForecast').hidden=!next||!!g.story;
  if(next&&!g.story)cached('bossForecast','<small>'+safe(boss?'交戦中':'次のボス')+' ・ '+safe(next.name)+'</small><b>弱点 '+elementTag(next.weak)+'</b><small>使用 '+elementTag(next.element)+'　耐性 '+elementTag(next.resist)+'</small>');
  const innate=ancestry(p.race),racialCd=Math.ceil(p.raceCd||0),returnReady=p.race==='owl'&&!!p.raceAnchor;

@@ -1,4 +1,4 @@
-import * as P from './progression.mjs?v=28';
+import * as P from './progression.mjs?v=29';
 import {motionFor,weaponPose,contactWindows} from './weapon-motion.mjs?v=27';
 import {CAMPAIGN_BEASTS,CAMPAIGN_BEAST_BY_ID,campaignWindup,campaignAreaHits} from './campaign-beasts.mjs?v=23';
 export const RACES={
@@ -130,7 +130,8 @@ export const SKILLS={
  cadence:['交互の拍子',1,0,'片方のアクティブ技を使うと、もう片方の残り時間を1秒縮める。']
 };
 const COMMON_SKILLS=['surge','pulse','frost','ward','still','prism','drawroot','backshot','sunward','salt','emberline','redoubt','cadence'];
-export const BELL_TIMES=[300,600,900];
+export const BELL_TIMES=P.MODE.standard.bells;
+export const bellTimes=g=>P.runMode(g).bells;
 export const BOSSES=[['根門の番犬','stag',1920,BELL_TIMES[0],32,'#e8b67c'],['空洞の鐘守','witch',3520,BELL_TIMES[1],36,'#c5a0d5'],['宵の鐘喰い','king',5370,BELL_TIMES[2],45,'#ed9a75']];
 export const ELITE_INTERVAL=60;
 export const PLUS_BEASTS=Object.freeze([['brassbeetle',1,95,110],['echobat',3,115,230],['rustreaper',6,155,350]]);
@@ -194,9 +195,10 @@ function bossFor(g,phase=g.phase){
  return ((n^(n>>>16))&1)?BOSS_VARIANTS[phase]:BOSSES[phase];
 }
 export function nextBoss(g){
- const phase=g?.phase||0, row=bossFor(g||{},phase);if(!row)return null;
+ const phase=g?.phase||0,time=bellTimes(g)[phase];if(time===undefined)return null;
+ const row=bossFor(g||{},phase);
  const [element,weak,resist]=BOSS_ELEMENT[row[1]];
- return {name:row[0],kind:row[1],time:BOSSES[phase][3],element,weak,resist};
+ return {name:row[0],kind:row[1],time,element,weak,resist};
 }
 export const WORLD={w:3960,h:2904};
 export const RELICS={
@@ -420,7 +422,7 @@ export function newRun(race,item,seed,pace=1,loop=null){
  return g;
 }
 export function note(g,s){g.feed.unshift({s,life:3.5});g.feed=g.feed.slice(0,4);}
-export function addXP(g,n){const p=g.p;p.xp+=n*P.modifiers(g.loop?.plus).xp*(relic(p,'tithe')?1.35+.05*P.relicRank(p,'tithe'):1)*(1+armorBonuses(p).xp);while(p.xp>=xpNeed(p.lv)){p.xp-=xpNeed(p.lv);p.lv++;p.points+=3;p.hp=Math.min(maxHP(p),p.hp+(p.slots[2]==='mercy'?11+2*P.skillRank(p,'mercy'):g.storyHooks?3:0));g.levelCue=2.4;fx(g,'ring',p.x,p.y,98,'#f7dea1',.57);note(g,'LV '+p.lv+'  ·  ステータスポイント +3');if(p.job&&[17,22,27,32,39,46,53].includes(p.lv))g.pending.push({kind:'skill'});}}
+export function addXP(g,n){const p=g.p;p.xp+=n*P.runMode(g).xp*P.modifiers(g.loop?.plus).xp*(relic(p,'tithe')?1.35+.05*P.relicRank(p,'tithe'):1)*(1+armorBonuses(p).xp);while(p.xp>=xpNeed(p.lv)){p.xp-=xpNeed(p.lv);p.lv++;p.points+=3;p.hp=Math.min(maxHP(p),p.hp+(p.slots[2]==='mercy'?11+2*P.skillRank(p,'mercy'):g.storyHooks?3:0));g.levelCue=2.4;fx(g,'ring',p.x,p.y,98,'#f7dea1',.57);note(g,'LV '+p.lv+'  ·  ステータスポイント +3');if(p.job&&[17,22,27,32,39,46,53].includes(p.lv))g.pending.push({kind:'skill'});}}
 export function spend(g,i){const p=g.p;if(!Number.isInteger(i)||i<0||i>3||p.points<1)return false;let h=maxHP(p);p.stats[i]++;p.points--;p.hp=Math.max(1,Math.min(maxHP(p),p.hp+maxHP(p)-h));return true;}
 export function options(g){const m=g.pending[0];if(!m)return [];if(m.options)return m.options;
  if(m.kind==='job'){const p=g.p,cat=WEAPONS[weapon(p).k][1],rank=[0,1,2,3].sort((a,b)=>effective(p,b)-effective(p,a));
@@ -935,13 +937,13 @@ export function spawn(g,boss=null,forced=null,point=null,group=0){const p=g.p,a=
  const r=rng(g),base=r<.10&&g.t>170?'guard':r<.23&&g.t>100?'ram':r<.36&&g.t>62?'spitter':r<.49&&g.t>33?'brute':r<.68?'wisp':'mite';
  const k=boss?boss[1]:forced||(g.t>76&&r<.075?'embercap':g.t>128&&r>.69&&r<.76?'rimebat':g.t>224&&r>.76&&r<.84?'bogcrab':g.t>346&&r>.84&&r<.93?'stormroot':base);
  const plus=g.loop?.plus||0,difficulty=P.modifiers(plus);
- const visitor=!forced&&!boss&&r<.13&&PLUS_BEASTS.findLast(([id,level,hp,time],i)=>plus>=level&&g.t>=time&&r<.13-i*.039);
+ const visitor=!forced&&!boss&&r<.13&&PLUS_BEASTS.findLast(([id,level,hp,time],i)=>plus>=level&&g.t>=time*(g.loop?.mode==="short"?.5:1)&&r<.13-i*.039);
  const beast=visitor&&CAMPAIGN_BEAST_BY_ID[visitor[0]];
  const elite=ELITES[k];
  const [hp,rad,v,dmg]=boss?[0,boss[4],117,31]:elite?[elite.hp,elite.r,elite.v,elite.d]:MOBS[k].slice(1,5);
  const {name,element,weak,resist}=ENEMY_GUIDE[k];
- const h=boss?Math.round(boss[2]*(1.47+g.phase*.09)):Math.round(hp*(1+g.t/(elite?595:490))),e={id:++g.seq,x,y,r:rad,k,boss:!!boss,hp:h,max:h,v:v*(1+g.t/7650),d:Math.round(dmg*(!boss&&g.t<105?.91:1+(!boss?g.phase*.08:0)))+Math.floor(g.t/82)+(boss?8+g.phase*6:0),a:0,age:0,phase:g.phase,cd:.8+rng(g),flash:0,slow:0,seed:rng(g),name,hue:boss?.[5],elite:!!elite,element,weak,resist,group};if(beast)Object.assign(e,{k:beast.base,campaignKind:beast.id,plusMob:true,name:beast.name,element:beast.element,weak:beast.weak,resist:beast.resist,hue:beast.hue,r:beast.r,hp:Math.round(visitor[2]*(1+g.t/610)),v:beast.v,d:e.d+2});
- e.hp=e.max=Math.round(e.hp*difficulty.hp);e.d=Math.round(e.d*difficulty.power);g.entities.push(e);return e;}
+ const shortBoss=boss&&g.loop?.mode==='short', h=boss?Math.round(boss[2]*(1.47+g.phase*.09)*(shortBoss?(g.phase===0?.54:.65):1)):Math.round(hp*(1+g.t/(elite?595:490))),e={id:++g.seq,x,y,r:rad,k,boss:!!boss,hp:h,max:h,v:v*(1+g.t/7650),d:Math.round(dmg*(!boss&&g.t<105?.91:1+(!boss?g.phase*.08:0)))+Math.floor(g.t/82)+(boss?8+g.phase*6:0),a:0,age:0,phase:g.phase,cd:.8+rng(g),flash:0,slow:0,seed:rng(g),name,hue:boss?.[5],elite:!!elite,element,weak,resist,group};if(beast)Object.assign(e,{k:beast.base,campaignKind:beast.id,plusMob:true,name:beast.name,element:beast.element,weak:beast.weak,resist:beast.resist,hue:beast.hue,r:beast.r,hp:Math.round(visitor[2]*(1+g.t/610)),v:beast.v,d:e.d+2});
+ e.hp=e.max=Math.round(e.hp*difficulty.hp);e.d=Math.round(e.d*difficulty.power*(shortBoss?.89:1));g.entities.push(e);return e;}
 // First minutes stay readable; groups and faster reinforcement build through the three bells.
 export function waveProfile(t){
  const surge=t>=115&&t%120>=84&&t%120<108;
@@ -959,9 +961,9 @@ function director(g){if(g.arena)return;
  if(g.entities.filter(e=>!e.dead).length<=55&&g.t>=g.packAt){g.packAt+=(g.phase?58:73);const leader=spawn(g,null,'pack');leader.group=leader.id;const a=Math.atan2(g.p.y-leader.y,g.p.x-leader.x);for(const sign of [-1,1])spawn(g,null,'pack',{x:leader.x-Math.cos(a)*36+Math.sin(a)*sign*45,y:leader.y-Math.sin(a)*36-Math.cos(a)*sign*45},leader.id);g.waveCue=4;note(g,'群れ  ·  狩り手が連携する');}
 }
 function limitArena(g,p,r=0){if(!g.arena)return;const d=dist(p,g.arena),m=g.arena.r-r;if(d>m){p.x=g.arena.x+(p.x-g.arena.x)*m/d;p.y=g.arena.y+(p.y-g.arena.y)*m/d;}}
-export function encounter(g){if(g.phase>=3||g.entities.some(e=>e.boss&&!e.dead)||g.t+1e-6<BELL_TIMES[g.phase])return null;const p=g.p,r=g.phase===0?320:345;g.arena={x:clamp(p.x,r+22,WORLD.w-r-22),y:clamp(p.y,r+22,WORLD.h-r-22),r};limitArena(g,p,p.r);const e=spawn(g,bossFor(g));limitArena(g,e,e.r);for(const x of g.entities)if(!x.boss)x.dead=true;g.shots=[];g.hazards=[];g.sentry=null;note(g,'鐘が鳴った  ·  '+e.name);if(e.k==='stag')note(g,'番犬は遠くからの攻撃に強い。突進の直後が隙。');fx(g,'ring',g.p.x,g.p.y,223,'#efa369',.75);return e;}
-function finish(g,e){g.bossCleared={name:e.name,bell:e.phase+1};g.p.echoStrike=null;g.sentry=null;g.phase=e.phase+1;g.arena=null;g.traps=[];for(const other of g.entities)if(other!==e)other.dead=true;for(const s of g.shots)s.dead=true;g.hazards=[];if(g.phase<3){g.p.hp=maxHP(g.p);g.p.dewUsed=false;g.p.dewWard=0;}g.p.gold+=9+4*g.phase;fx(g,'ring',e.x,e.y,183,'#ffd79a',.7);loot(g,{x:e.x,y:e.y,kind:'chest'},true);
- if(g.phase>=3){g.pending=[];g.state='won';return;}if(g.phase===1)g.pending.unshift({kind:'job'});else g.pending.push({kind:'skill'});g.saveDue=true;}
+export function encounter(g){if(g.phase>=bellTimes(g).length||g.entities.some(e=>e.boss&&!e.dead)||g.t+1e-6<bellTimes(g)[g.phase])return null;const p=g.p,r=g.phase===0?320:345;g.arena={x:clamp(p.x,r+22,WORLD.w-r-22),y:clamp(p.y,r+22,WORLD.h-r-22),r};limitArena(g,p,p.r);const e=spawn(g,bossFor(g));limitArena(g,e,e.r);for(const x of g.entities)if(!x.boss)x.dead=true;g.shots=[];g.hazards=[];g.sentry=null;note(g,'鐘が鳴った  ·  '+e.name);if(e.k==='stag')note(g,'番犬は遠くからの攻撃に強い。突進の直後が隙。');fx(g,'ring',g.p.x,g.p.y,223,'#efa369',.75);return e;}
+function finish(g,e){g.bossCleared={name:e.name,bell:e.phase+1};g.p.echoStrike=null;g.sentry=null;g.phase=e.phase+1;g.arena=null;g.traps=[];for(const other of g.entities)if(other!==e)other.dead=true;for(const s of g.shots)s.dead=true;g.hazards=[];if(g.phase<bellTimes(g).length){g.p.hp=maxHP(g.p);g.p.dewUsed=false;g.p.dewWard=0;}g.p.gold+=9+4*g.phase;fx(g,'ring',e.x,e.y,183,'#ffd79a',.7);loot(g,{x:e.x,y:e.y,kind:'chest'},true);
+ if(g.phase>=bellTimes(g).length){g.pending=[];g.state='won';return;}if(g.phase===1)g.pending.unshift({kind:'job'});else g.pending.push({kind:'skill'});g.saveDue=true;}
 function summoning(g,e,count){
  const alive=g.entities.filter(x=>x.summoned===e.id&&!x.dead).length;
  const room=Math.min(count,Math.max(0,(e.boss?5:2)-alive),Math.max(0,56-g.entities.length));
@@ -1199,7 +1201,7 @@ export function separateCrowd(entities){
  }
 }
 export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;const p=g.p;g.sim+=dt;
- if(!g.storyHooks&&!g.entities.some(e=>e.boss&&!e.dead))g.t=Math.min(BELL_TIMES.at(-1),g.t+dt*g.pace);g.levelCue=Math.max(0,g.levelCue-dt);g.waveCue=Math.max(0,g.waveCue-dt);
+ if(!g.storyHooks&&!g.entities.some(e=>e.boss&&!e.dead))g.t=Math.min(bellTimes(g).at(-1),g.t+dt*g.pace);g.levelCue=Math.max(0,g.levelCue-dt);g.waveCue=Math.max(0,g.waveCue-dt);
  if(!g.storyHooks){encounter(g);director(g);}if(g.pending.length)return;
  for(const k of ['cd','roll','rollCd','iv','shield','swing','shift','relicCD','thornCD','brace','raceCd','raceSurge','jobCd','silkCD','shutterReady','thimbleCD','bloomCD'])p[k]=Math.max(0,(p[k]||0)-dt);
  p.skillCd=p.skillCd.map(x=>Math.max(0,x-dt*(p.slots[2]==='still'&&!u.x&&!u.y&&!p.roll?1.25+.05*P.skillRank(p,'still'):1)));p.face=u.a??p.face;
@@ -1292,4 +1294,4 @@ export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;con
  for(const f of g.fx)f.life-=dt;for(const n of g.feed)n.life-=dt;
  ancestryRecovery(g);g.entities=g.entities.filter(e=>!e.dead);g.shots=g.shots.filter(s=>!s.dead);g.hazards=g.hazards.filter(h=>h.t>0);g.fx=g.fx.filter(f=>f.life>0).slice(-180);g.feed=g.feed.filter(f=>f.life>0);
 }
-export function record(g,at=Date.now()){const p=g.p;return {id:g.seed+'-'+at,at,...(g.loop?{plus:g.loop.plus}:{}),race:p.race,job:p.job,lv:p.lv,kills:g.kills,seconds:g.sim,stats:p.stats.slice(),item:copy(weapon(p)),slots:p.slots.slice(),relics:p.relics.slice(),seed:g.seed};}
+export function record(g,at=Date.now()){const p=g.p;return {id:g.seed+'-'+at,at,...(g.loop?{plus:g.loop.plus,mode:P.modeId(g.loop.mode)}:{}),race:p.race,job:p.job,lv:p.lv,kills:g.kills,seconds:g.sim,stats:p.stats.slice(),item:copy(weapon(p)),slots:p.slots.slice(),relics:p.relics.slice(),seed:g.seed};}

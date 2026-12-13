@@ -1,6 +1,12 @@
 // Browser-independent progression. Run snapshots freeze eligibility and upgrades.
 export const PROFILE_KEY='mossbell-roguelike-progression-v1';
-export const MAX_PLUS=9;
+export const MIN_PLUS=-3, MAX_PLUS=9;
+export const MODE={standard:{label:'15分',bells:[300,600,900],bonus:35,xp:1},short:{label:'5分',bells:[120,300],bonus:12,xp:1.5}};
+export const modeId=mode=>mode==='short'?'short':'standard';
+export const runMode=run=>MODE[modeId(run?.loop?.mode)];
+export const difficultyLabel=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'通常';
+export const silverRate=plus=>1+.15*difficulty(plus);
+export const clearBonus=(plus,mode)=>Math.round(MODE[modeId(mode)].bonus*silverRate(plus));
 export const RELEASES=[
  {race:['human'],weapon:['club','gloves','twins','bow','staff','wand','emberSword','tideCross','stormBow'],job:['guard','hunt','hex'],skill:['wander','pulse','surge','fan','cleave','frost','orb','shield','dashcut','iron','finesse','spark']},
  {race:['orc'],weapon:['scatter','flail'],job:['forge'],skill:['charge']},
@@ -18,6 +24,7 @@ export const opensAt=(type,id)=>times[type]?.[id]??Infinity;
 export const allowed=(run,type,id)=>!run?.loop||opensAt(type,id)<=run.loop.clears;
 export const TRAINING={STR:['筋力','初期STR +1'],AGI:['敏捷','初期AGI +1'],INT:['知力','初期INT +1'],VIT:['体力','初期VIT +1'],hp:['最大HP','最大HP +8'],def:['防御','防御 +1'],haste:['攻撃速度','通常攻撃速度 +4%']};
 const range=v=>Number.isInteger(v)?Math.max(0,Math.min(MAX_PLUS,v)):0;
+const difficulty=v=>Number.isInteger(v)?Math.max(MIN_PLUS,Math.min(MAX_PLUS,v)):0;
 export const maxima=type=>type==='base'?5:3;
 export const upgradePrice=(type,level)=>({base:45,skill:35,relic:35}[type]||45)*(level+1);
 const int=v=>Number.isSafeInteger(v)&&v>=0?v:0;
@@ -38,25 +45,28 @@ export function buyUpgrade(state,type,id,valid){
  const q=quote(state,type,id);if(!q||q.level>=q.cap||state.silver<q.cost)return null;
  return {...state,silver:state.silver-q.cost,[type]:{...state[type],[id]:q.level+1}};
 }
-export const modifiers=plus=>{const n=range(plus);return {hp:1+.115*n,power:1+.05*n,xp:1-.037*n};};
-export function setup(state,plus){
- plus=Math.min(state.plus,range(plus));
- return {plus,clears:Math.min(MAX_PLUS,state.clears),base:{...state.base},skill:{...state.skill},relic:{...state.relic}};
+export const modifiers=plus=>{const n=difficulty(plus);return n<0
+ ?{hp:1+.15*n,power:1+.16*n,xp:1-.10*n}:{hp:1+.115*n,power:1+.05*n,xp:1-.037*n};};
+export function setup(state,plus,mode){
+ plus=Math.min(state.plus,difficulty(plus));
+ return {plus,mode:modeId(mode),clears:Math.min(MAX_PLUS,state.clears),base:{...state.base},skill:{...state.skill},relic:{...state.relic}};
 }
-export function claimLoss(state,id,leftover){
+const carry=(amount,plus)=>Math.min(9999999,Math.floor(int(Math.floor(amount))*(100+15*difficulty(plus))/100));
+export function claimLoss(state,id,leftover,plus=0){
  if(!/^run:\d+$/.test(id)||state.claimed.includes(id))return null;
- const best=state.losses?.[id]??0,held=Math.min(9999999,int(Math.floor(leftover)));
- const silver=Math.min(9999999-state.silver,Math.max(0,held-best));
- if(!silver)return {silver:0,previous:best,state};
+ const previous=state.losses?.[id]??0,held=carry(leftover,plus);
+ const silver=Math.min(9999999-state.silver,Math.max(0,held-previous));
+ if(!silver)return {silver:0,previous,state};
  const losses=Object.fromEntries(Object.entries({...state.losses,[id]:held}).slice(-256));
- return {silver,previous:best,state:{...state,silver:state.silver+silver,losses}};
+ return {silver,previous,state:{...state,silver:state.silver+silver,losses}};
 }
-export function claim(state,id,plus,leftover){
+export function claim(state,id,plus,leftover,mode){
  if(typeof id!=='string'||!id||state.claimed.includes(id))return null;
- plus=Math.min(state.plus,range(plus));
+ plus=Math.min(state.plus,difficulty(plus));
  const { [id]:previous=0,...losses}=state.losses??{};
- const silver=Math.min(9999999-state.silver,Math.max(0,int(Math.floor(leftover))-previous)+35+12*plus);
- return {silver,previous,newPlus:plus===state.plus&&state.plus<MAX_PLUS?plus+1:null,unlocks:RELEASES[state.clears+1]??null,state:{...state,clears:Math.min(999999,state.clears+1),plus:Math.min(MAX_PLUS,Math.max(state.plus,plus+1)),silver:state.silver+silver,losses,claimed:[...state.claimed,id].slice(-256)}};
+ const carried=Math.max(0,carry(leftover,plus)-previous),bonus=clearBonus(plus,mode);
+ const silver=Math.min(9999999-state.silver,carried+bonus),newPlus=plus===state.plus&&state.plus<MAX_PLUS?plus+1:null;
+ return {silver,previous,carried,bonus,newPlus,unlocks:RELEASES[state.clears+1]??null,state:{...state,clears:Math.min(999999,state.clears+1),plus:newPlus??state.plus,silver:state.silver+silver,losses,claimed:[...state.claimed,id].slice(-256)}};
 }
 export const relicRank=(p,k)=>p.legacy?.relic?.[k]??0;
 export const skillRank=(p,k)=>p.legacy?.skill?.[k]??0;
