@@ -1,4 +1,4 @@
-import * as V from './rules.mjs?v=2';
+import * as V from './rules.mjs?v=3';
 import * as P from '../progression.mjs?v=31';
 import {AUTO_ARTS,AUTO_RANGE,FORMS} from '../auto-arts.mjs?v=30';
 export {AUTO_ARTS,FORMS};
@@ -595,7 +595,8 @@ function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dea
   if(g.storyHooks){g.storyHooks.defeat(g,e);return;}
   artAfterKill(g,e);
   if(autoRun(g)&&!e.boss&&rng(g)<HEAL_DROP_RATE&&g.drops.filter(o=>o.kind==='heal'&&!o.open).length<16)g.drops.push({kind:'heal',x:e.x,y:e.y,t:g.sim,open:false});
-  addXP(g,e.boss?75+g.phase*55:e.elite?76:e.k==='brute'||e.k==='ram'||e.k==='guard'?19:e.k==='spitter'?16:11);
+  const worth=e.boss?75+g.phase*55:e.elite?76:e.k==='brute'||e.k==='ram'||e.k==='guard'?19:e.k==='spitter'?16:11;
+  addXP(g,g.p.survivor&&!e.boss&&!e.elite?(g.kills===1?37:Math.ceil(worth*1.42)):worth);
   if(e.boss)finish(g,e);
   else if(e.elite){
    g.p.gold+=5;const hasRelic=!g.p.survivor&&rng(g)<1/3;
@@ -1219,7 +1220,12 @@ export function spawn(g,boss=null,forced=null,point=null,group=0){const p=g.p,a=
  const pressure=autoRun(g)?enemyPressure(g,boss?'boss':elite?'elite':'normal'):{hp:1,power:1};
  const threat=p.survivor?V.wavePressure(g.t/bellTimes(g).at(-1),plus):null;
  const progress=g.t/bellTimes(g).at(-1),scale=!p.survivor?1:(boss?(g.phase===0?.74:g.phase===1?1.10:1.42):elite?.88+progress*.43:.80+progress*.65)*(boss?1+threat.ramp*.13:elite?1+threat.ramp*.26:1+threat.ramp*.30);
- e.hp=e.max=Math.round(e.hp*difficulty.hp*pressure.hp*scale);e.d=Math.round(e.d*difficulty.power*pressure.power*(shortBoss?.89:1)*(p.survivor?(boss?.77:elite?.69:.60):1));g.entities.push(e);return e;}
+ const oldHP=e.hp*difficulty.hp*pressure.hp*scale;
+ const eliteScale=!p.survivor?0:enemyPressure(g,'elite').hp*difficulty.hp*(.88+progress*.43)*(1+threat.ramp*.26);
+ e.hp=e.max=p.survivor?V.durableEnemy({kind:boss?'boss':elite?'elite':'normal',time:g.t,previous:oldHP,factor:difficulty.hp,eliteFactor:eliteScale}):Math.round(oldHP);
+ e.d=Math.round(e.d*difficulty.power*pressure.power*(shortBoss?.89:1)*(p.survivor?(boss?.91:elite?.79:.60)*(plus===-3?.83:1):1));
+ if(p.survivor&&g.t<=20&&!boss&&!elite&&!point){e.x=clamp(p.x+(e.x-p.x)*.76,22,WORLD.w-22);e.y=clamp(p.y+(e.y-p.y)*.76,22,WORLD.h-22);}
+ g.entities.push(e);return e;}
 // First minutes stay readable; groups and faster reinforcement build through the three bells.
 export function waveProfile(t){
  const surge=t>=115&&t%120>=84&&t%120<108;
@@ -1531,6 +1537,7 @@ export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;con
    if(p.survivor){
     const f=g.t/bellTimes(g).at(-1),pressure=V.wavePressure(f,g.loop.plus);
     wave.count+=pressure.count;wave.cap=Math.min(68,wave.cap+pressure.cap);wave.period*=pressure.period;
+    if(g.kills<2&&g.t<26){wave.count=1;wave.period=Math.max(wave.period,2.9);wave.cap=5;}
    }let active=0;for(const e of g.entities)if(!e.dead)active++;
    for(let i=0;i<Math.min(wave.count,wave.cap-active);i++)spawn(g);
    g.spawnIn=wave.period;
@@ -1651,9 +1658,16 @@ function survivorTreasure(g,o,boss){
 }
 function autoWeapons(g,dt){
  const p=g.p,face=p.face,oldCd=p.cd,oldCombo=p.combo;
+ const melees=p.bag.filter(it=>WEAPONS[it.k][1]===0);
+ if(melees.length){
+  const desired=V.meleeDirection(p,g.entities,itemReach(p,melees[0])+35,face,0,1);
+  p.survivor.meleeLead=desired;
+ }
+ let sector=-1;
  for(let i=0;i<p.bag.length;i++){
   if(g.state!=='play'||g.pending.length)break;
   const it=p.bag[i],w=WEAPONS[it.k],model=weaponModel(it),range=itemReach(p,it);
+  if(!w[1])sector++;
   it.autoCd=Math.max(0,(it.autoCd||0)-dt);if(it.autoCd>0)continue;
   // Nearby moving threats are prioritized. Empty swings are still visible.
   let best=null,d2=(range+(w[1]?63:30))**2;
@@ -1665,7 +1679,8 @@ function autoWeapons(g,dt){
   p.equip=i;p.cd=0;p.combo=it.autoCombo||0;
   // Arrows and spells continue to fire in empty space. Avoid a constant soundtrack of dry swings.
   p.autoQuiet=!t;
-  if(attack(g,t?heading(p,t):face)){it.autoCd=p.cd;it.autoCombo=p.combo;}
+  const aim=w[1]?(t?heading(p,t):face):V.meleeDirection(p,g.entities,range+34,p.survivor.meleeLead??face,sector,melees.length);
+  if(attack(g,aim)){it.autoCd=p.cd;it.autoCombo=p.combo;}
   p.autoQuiet=false;
  }
  p.equip=0;p.cd=oldCd;p.combo=oldCombo;p.face=face;

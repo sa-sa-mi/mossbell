@@ -1,7 +1,8 @@
-import * as C from './core.mjs?v=2';
-import * as V from './rules.mjs?v=2';
-import {art} from './art.mjs?v=2';
+import * as C from './core.mjs?v=3';
+import * as V from './rules.mjs?v=3';
+import {art} from './art.mjs?v=3';
 import {createSoundEngine} from '../sound.mjs?v=28';
+import {OPTIONS_KEY,UI_SIZES,options as normalizeOptions} from '../mobile-options.mjs?v=28';
 import {MIN_PLUS,difficultyLabel} from '../progression.mjs?v=31';
 
 const $=id=>document.getElementById(id);
@@ -9,7 +10,9 @@ const root=$('app'), frameEl=$('screen-frame'), map=$('minimap').getContext('2d'
 const glyph=['⚔','➶','✶'],keys=new Set(),touch=matchMedia('(any-pointer:coarse)'), portrait=matchMedia('(orientation: portrait)');
 let usedTouch=touch.matches,lootTime=0,mapIn=0;
 const SAVE='mossbell-survival-preview-v1';
-let bank=readBank(),screen='home',race='human',mode='standard',plus=0,g=null,rate=1,result=null,muted=false,cueTime=0,impactWait=0,touchAxis={x:0,y:0},pid=null,origin=null;
+let prefs=normalizeOptions(null),optionsBack='home',readBack='home',atlas='w';
+try{prefs=normalizeOptions(JSON.parse(localStorage.getItem(OPTIONS_KEY)||'null'),localStorage.getItem('mossbell-mute')==='true');}catch{}
+let bank=readBank(),screen='home',race='human',mode='standard',plus=0,g=null,rate=prefs.speed,result=null,cueTime=0,impactWait=0,touchAxis={x:0,y:0},pid=null,origin=null;
 const cache=new Map(), escape=s=>String(s??'').replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));
 function readBank(){try{return V.parseBank(JSON.parse(localStorage.getItem(SAVE)||'null'));}catch{return V.parseBank(null);}}
 function persist(next){try{localStorage.setItem(SAVE,JSON.stringify(next));return true;}catch{return false;}}
@@ -40,6 +43,37 @@ function list(p,type){
  return arr.length?'<div class="list">'+arr.map(([t,id,lv])=>'<div><b>'+escape(name(t,id))+' Lv '+lv+'</b><small>'+escape(description({type:t,id,rank:lv}))+'</small></div>').join('')+'</div>':'<p class="sub">未取得</p>';
 }
 const panel=(label,title,body,cls='')=>'<article class="panel '+cls+'"><div class="kicker">'+label+'</div><h2>'+title+'</h2>'+body+'</article>';
+const infoTile=(title,body,stamp='')=>'<article class="info-tile">'+(stamp?'<span class="type">'+escape(stamp)+'</span>':'')+'<b>'+escape(title)+'</b><small>'+escape(body)+'</small></article>';
+const back=()=>btn('戻る','readingback');
+function optionsPane(){
+ const group=(label,desc,act,choices,current)=>'<section class="info-tile"><b>'+label+'</b><small>'+desc+'</small><div class="tile-buttons" role="group" aria-label="'+label+'">'+choices.map(([v,n])=>btn(n,act,v,'','aria-pressed="'+(v===current)+'"')).join('')+'</div></section>';
+ return panel('OPTIONS','設定','<div class="info-grid options-grid">'+
+ group('サウンド','効果音とボス撃破の音楽','opt-audio',[['on','オン'],['off','オフ']],prefs.audio?'on':'off')+
+ group('音量','ゲーム全体の音量','opt-volume',[['0.3','小'],['0.65','中'],['1','大']],String(prefs.volume))+
+ group('UIサイズ','文字とタッチ操作の大きさ','opt-size',[['small','小さめ'],['normal','標準'],['large','大きめ']],prefs.size)+
+ group('ゲーム速度','ランの進行速度。プレイ中も切り替え可能。','opt-speed',[['1','1倍'],['2','2倍']],String(prefs.speed))+
+ '</div><div class="actions">'+btn(optionsBack==='pause'?'メニューに戻る':'タイトルへ','optionsback','','primary')+'</div>');
+}
+function applyOptions(){
+ rate=prefs.speed;
+ frameEl.style.setProperty('--ui-scale',UI_SIZES[prefs.size]);
+ audio.volume(prefs.volume);audio.mute(!prefs.audio);
+ $('speed').textContent=rate+'×';$('speed').setAttribute('aria-pressed',String(rate===2));
+}
+function setOption(k,v){
+ prefs=normalizeOptions({...prefs,[k]:v});
+ try{localStorage.setItem(OPTIONS_KEY,JSON.stringify(prefs));}catch{}
+ applyOptions();if(screen==='settings')draw();
+}
+function codexPane(){
+ const cats=[['w','武器'],['s','スキル'],['r','遺物'],['e','敵']];
+ const group='<div class="actions codex-tabs">'+cats.map(([k,label])=>btn(label,'atlas',k,k===atlas?'primary':'','aria-pressed="'+(k===atlas)+'"')).join('')+back()+'</div>';
+ const content=atlas==='e'?Object.entries(C.ENEMY_GUIDE).map(([id,e])=>{
+  const weak=e.weak?'　弱点：'+C.ELEMENTS[e.weak]?.name:'';
+  return '<article class="info-tile enemy-tile"><canvas data-enemy="'+escape(id)+'" width="94" height="67" aria-label="'+escape(e.name)+'"></canvas><b>'+escape(e.name)+'</b><small>'+escape(e.behavior+weak)+'</small></article>';
+ }).join(''):(atlas==='w'?C.SURVIVOR_WEAPONS:atlas==='s'?C.SURVIVOR_SKILLS:Object.keys(V.RELIC)).map(id=>infoTile(name(atlas,id),description({type:atlas,id,rank:1}),symbol(atlas,id)+' '+kind(atlas))).join('');
+ return panel('CODEX','図鑑',group+'<div class="info-grid codex-grid">'+content+'</div>');
+}
 function show(next){
  screen=next;keys.clear();resetStick();menu.hidden=screen==='play';
  $('hud').hidden=!g||!['play','draft','pause'].includes(screen);
@@ -48,9 +82,20 @@ function show(next){
 }
 function draw(){
  if(screen==='home'){
-  menu.innerHTML='<article class="panel home"><img src="../forest-seal.svg" alt=""><div class="kicker">MOSSBELL · SURVIVAL PREVIEW</div><h1>宵鐘の森</h1><p class="sub">操作は移動だけ。武器とスキルを組み合わせ、鐘が鳴る森で生き延びる。</p><div class="wallet">✦ 銀貨 '+bank.silver+'</div><div class="actions">'+btn('キャラを選ぶ','setup','','primary')+btn('殿堂','hall')+btn('遊び方','help')+'</div><p class="sub" style="margin-top:.85rem"><a href="../">従来版へ</a> · セーブは別々です</p></article>';
+  menu.innerHTML='<article class="panel home"><img src="../forest-seal.svg" alt=""><div class="kicker">MOSSBELL · SURVIVAL PREVIEW</div><h1>宵鐘の森</h1><p class="sub">操作は移動だけ。武器とスキルを組み合わせ、鐘が鳴る森で生き延びる。</p><div class="wallet">✦ 銀貨 '+bank.silver+'</div><div class="actions">'+btn('キャラを選ぶ','setup','','primary') +btn('殿堂','hall')+btn('遊び方','help')+btn('図鑑','codex')+btn('設定','settings')+'</div><p class="sub" style="margin-top:.85rem"><a href="../">従来版へ</a> · セーブは別々です</p></article>';
+ }else if(screen==='settings'){
+  menu.innerHTML=optionsPane();
+ }else if(screen==='codex'){
+  menu.innerHTML=codexPane();
+  for(const el of menu.querySelectorAll('[data-enemy]'))view.enemyPortrait(el.dataset.enemy,el);
  }else if(screen==='help'){
-  menu.innerHTML=panel('HOW TO PLAY','遊び方','<p>PCは WASD／矢印キー、スマホは横向き表示で、画面左側をドラッグして移動します。攻撃ボタンも回避ボタンもありません。攻撃は自動です。</p><p>敵を倒すと経験値が直接入り、レベルアップで時間が止まります。3枚から1枚を選び、武器・スキルは同じ攻撃枠、遺物は別の6枠に入ります。同じものを選ぶと最大Lv 5まで強化できます。</p><p>金の宝箱は取得済みの武器・スキル・遺物を1つ強化し、銀貨も手に入ります。エリートの紫の宝箱は2つ強化。小地図のひし形が目印です。銀貨は敗北でも持ち帰り、次回から使うキャラを解放できます。ボスの攻撃は地面の予告で避けましょう。</p><div class="actions">'+btn('戻る','home')+'</div>');
+  menu.innerHTML=panel('HOW TO PLAY','遊び方','<div class="info-grid">'+
+   infoTile('移動と攻撃','WASD／矢印キー、スマホは画面左をドラッグ。すべて自動で攻撃します。近接武器を増やすと別方向をカバーできます。','01')+
+   infoTile('レベルアップ','敵を倒すと経験値が入り、3択で強化。武器・スキル共通6枠、遺物は別の6枠。最大Lv 5。','02')+
+   infoTile('宝箱','金は取得済みの1つ、エリートの紫は最大2つを強化。小地図のひし形が目印です。','03')+
+   infoTile('銀貨と解放','敗北しても銀貨は持ち帰れます。キャラ選択で銀貨を払うと新しいキャラを解放できます。','04')+
+   infoTile('ボス戦','地面の予告や射線を見て避けましょう。弱点は小地図の下に表示されます。','05')+
+   '</div><div class="actions">'+back()+'</div>');
  }else if(screen==='setup'){
   const races=Object.entries(V.RACE).map(([id,r])=>{
    const open=bank.owned.includes(id),current=id===race,button=open?btn(current?'選択中':'選ぶ','select',id,current?'primary':'','aria-pressed="'+current+'"'):btn('✦ '+r.cost+' で解放','unlock',id,'',bank.silver<r.cost?'disabled':'');
@@ -62,7 +107,7 @@ function draw(){
   menu.innerHTML=panel('LEVEL UP · LV '+g.pending[0].lv,'次の一手を選ぶ','<p class="sub">武器・スキル '+(Object.keys(p.survivor.w).length+Object.keys(p.survivor.s).length)+' / '+V.attackLimit(p)+'　　遺物 '+Object.keys(p.survivor.relics).length+' / 6</p><div class="grid">'+cards.map(card).join('')+'</div>','choice');
  }else if(screen==='pause'){
   const p=g.p;
-  menu.innerHTML=panel('PAUSED','ビルドを確認','<div class="stats"><span>最大HP '+Math.round(C.maxHP(p))+'</span><span>攻撃力 '+pct(V.growth(p)*(1+V.bonus(p,'force'))-1)+'</span><span>移動速度 '+pct(V.growth(p)*(V.RACE[p.race].move??1)*(1+V.bonus(p,'stride'))-1)+'</span></div><h3>武器・スキル</h3>'+list(p,'w')+'<h3>遺物</h3>'+list(p,'r')+'<div class="actions">'+btn('再開','resume','','primary')+btn(muted?'音：オフ':'音：オン','audio')+btn('ランを終了','quit')+'</div>');
+  menu.innerHTML=panel('PAUSED','ビルドを確認','<div class="stats"><span>最大HP '+Math.round(C.maxHP(p))+'</span><span>攻撃力 '+pct(V.growth(p)*(1+V.bonus(p,'force'))-1)+'</span><span>移動速度 '+pct(V.growth(p)*(V.RACE[p.race].move??1)*(1+V.bonus(p,'stride'))-1)+'</span></div><div class="build-grid"><section><h3>武器・スキル</h3>'+list(p,'w')+'</section><section><h3>遺物</h3>'+list(p,'r')+'</section></div><div class="actions">'+btn('再開','resume','','primary')+btn('設定','settings')+btn('遊び方','help')+btn('図鑑','codex')+btn('ランを終了','quit')+'</div>');
  }else if(screen==='quit'){
   menu.innerHTML=panel('RETIRE','ランを終了する？','<p class="sub">獲得した銀貨は持ち帰れます。このランは再開できません。</p><div class="actions">'+btn('続ける','resume','','primary')+btn('銀貨を持って終了','retire')+'</div>');
  }else if(screen==='result'){
@@ -83,21 +128,31 @@ function action(k,value){
  if(k==='start'&&screen==='setup'){
   if(!bank.owned.includes(race))return;
   const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
-  g=C.survivorRun(race,seed,mode,plus);rate=1;result=null;cueTime=lootTime=mapIn=0;cache.clear();timeDebt=0;show('play');audio.play('journey');
+  g=C.survivorRun(race,seed,mode,plus);applyOptions();result=null;cueTime=lootTime=mapIn=0;cache.clear();timeDebt=0;show('play');audio.play('journey');
  }else if(k==='select'&&bank.owned.includes(value)){
   race=value;draw();menu.querySelector('[data-act="start"]')?.focus({preventScroll:true});
  }else if(k==='unlock'){
   const q=V.purchase(bank,value);if(q){bank=q;persist(bank);race=value;draw();audio.play('loot');}
  }else if(k==='take'&&screen==='draft'&&C.takeDraft(g,Number(value))){
   audio.play('loot');show(g.pending.length?'draft':'play');
- }else if(k==='speed'&&screen==='play'){rate=rate===1?2:1;$('speed').textContent=rate+'×';}
+ }else if(k==='speed'&&screen==='play'){setOption('speed',rate===1?2:1);}
  else if(k==='pause'&&screen==='play')show('pause');
  else if(k==='resume'&&(screen==='pause'||screen==='quit'))show('play');
  else if(k==='quit'&&screen==='pause')show('quit');
  else if(k==='retire'&&screen==='quit')end(true);
- else if(k==='audio'&&screen==='pause'){muted=!muted;audio.mute(muted);draw();}
- else if(['home','help','hall','setup'].includes(k)){
-  if(k==='home'||k==='setup'){g=null;$('speed').textContent='1×';}
+ else if(k==='settings'&&['home','pause'].includes(screen)){optionsBack=screen;show('settings');}
+ else if(k==='optionsback'&&screen==='settings')show(optionsBack);
+ else if(['help','codex'].includes(k)&&['home','pause'].includes(screen)){readBack=screen;show(k);}
+ else if(k==='readingback'&&['help','codex'].includes(screen))show(readBack);
+ else if(k==='atlas'&&screen==='codex'&&['w','s','r','e'].includes(value)){atlas=value;draw();}
+ else if(screen==='settings'&&k.startsWith('opt-')){
+  if(k==='opt-audio')setOption('audio',value==='on');
+  if(k==='opt-volume')setOption('volume',Number(value));
+  if(k==='opt-size')setOption('size',value);
+  if(k==='opt-speed')setOption('speed',Number(value));
+ }
+ else if(['home','hall','setup'].includes(k)){
+  if(k==='home'||k==='setup'){g=null;}
   show(k);
  }
 }
@@ -105,7 +160,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');i
 menu.addEventListener('change',e=>{if(e.target.id==='mode')mode=e.target.value;if(e.target.id==='plus')plus=Number(e.target.value);});
 const movement=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 addEventListener('keydown',e=>{
- if(e.code==='Escape'&&!e.repeat){if(screen==='play')show('pause');else if(screen==='pause')show('play');else if(screen==='quit')show('pause');return;}
+ if(e.code==='Escape'&&!e.repeat){if(screen==='play')show('pause');else if(screen==='pause')show('play');else if(screen==='quit')show('pause');else if(screen==='settings')show(optionsBack);else if(['help','codex'].includes(screen))show(readBack);return;}
  if(screen==='draft'&&!e.repeat&&/^Digit[123]$/.test(e.code)){action('take',Number(e.code.at(-1))-1);return;}
  if(screen!=='play'||!movement.includes(e.code))return;
  keys.add(e.code);e.preventDefault();
@@ -189,4 +244,4 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 addEventListener('storage',e=>{if(e.key===SAVE){bank=readBank();plus=Math.min(plus,bank.plus);if(['home','setup','hall'].includes(screen))draw();}});
-syncLayout();show('home');requestAnimationFrame(frame);
+applyOptions();syncLayout();show('home');requestAnimationFrame(frame);

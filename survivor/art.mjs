@@ -1,7 +1,7 @@
-import * as beasts from '../campaign-beasts.mjs?v=23';
-import {campaignScenery,regionalPalette,regionalExit,regionalQuest} from '../campaign-art.mjs?v=23';
-import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=2';
-import {activePart,weaponPose,motionFor} from '../weapon-motion.mjs?v=27';
+import * as beasts from '../campaign-beasts.mjs?v=33';
+import {campaignScenery,regionalPalette,regionalExit,regionalQuest} from '../campaign-art.mjs?v=33';
+import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=3';
+import {activePart,weaponPose,motionFor} from '../weapon-motion.mjs?v=37';
 const TAU=Math.PI*2, Y=FLOOR_Y, ink='#1b1721';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,t)=>a+(b-a)*t;

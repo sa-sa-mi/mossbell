@@ -104,3 +104,29 @@ export function wavePressure(f,plus){
 export function localPoint(x,y,rect,rotated){
  return rotated?[y-rect.top,rect.right-x]:[x-rect.left,y-rect.top];
 }
+
+export const ANGLE_TAU=Math.PI*2;
+const signedAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+export const meleeSpoke=(lead,slot,slots)=>lead+ANGLE_TAU*slot/Math.max(1,slots);
+export function meleeDirection(p,targets,range,lead,slot,slots){
+ const center=meleeSpoke(lead,slot,slots);
+ // Reserve the center of each sector. Leave a gap at sector boundaries so
+ // neighbors can't both snap to the same enemy.
+ const half=slots===1?Math.PI:Math.PI/slots*.53;
+ let best=null,score=Infinity;
+ for(const e of targets){
+  if(e.dead)continue;
+  const dx=e.x-p.x,dy=e.y-p.y,d2=dx*dx+dy*dy;
+  if(d2>range*range)continue;
+  const a=Math.atan2(dy,dx),gap=Math.abs(signedAngle(a-center));
+  if(gap>half)continue;
+  const q=d2*(1+gap*.22);
+  if(q<score){best=a;score=q;}
+ }
+ return best??center;
+}
+export function durableEnemy({kind,time,previous,factor,eliteFactor}){
+ if(kind==='boss')return Math.round(previous*1.46);
+ if(kind==='elite')return Math.round(previous*1.78);
+ return Math.max(Math.round(previous*1.32),Math.round(310*(1+time/595)*(eliteFactor??factor)));
+}
