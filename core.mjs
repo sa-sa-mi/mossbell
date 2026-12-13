@@ -1,4 +1,5 @@
-import * as P from './progression.mjs?v=26';
+import * as P from './progression.mjs?v=27';
+import {motionFor,weaponPose,contactWindows} from './weapon-motion.mjs?v=27';
 import {CAMPAIGN_BEASTS,CAMPAIGN_BEAST_BY_ID,campaignWindup,campaignAreaHits} from './campaign-beasts.mjs?v=23';
 export const RACES={
  human:['灰の民','人間',[5,5,5,5],'#debf90','偏りがなく、拾った武器に合わせやすい。'],
@@ -498,7 +499,8 @@ function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dea
  if(execute&&!e.boss&&!e.elite){d=Math.max(d,e.hp);fx(g,'ring',e.x,e.y,Math.max(33,e.r*2),'#cf9de8',.42);}
  e.hp-=d;e.flash=.14;
  if(d>0){
-  const cue=g.impactCue??={count:0,rank:0};
+  const cue=g.impactCue??={count:0,rank:0,voice:null};
+  if(g.attackVoice)cue.voice=g.attackVoice;
   cue.count=Math.min(16,cue.count+1);
   cue.rank=Math.max(cue.rank,blocked?2:e.boss||e.elite||execute?3:element!=='neutral'?1:0);
  }
@@ -664,7 +666,109 @@ export function weaponGift(it){
  const every=top?4:5;
  return {kind:'echo',name:'双響',description:'通常攻撃'+every+'回ごとに、約0.1秒後に威力65%でもう一撃。',every};
 }
-function chainAttack(g,a,range,d,element,echo){
+// Use the projected body ellipses, just like arrows. The same height and
+// endpoints appear in the weapon renderer. Fists and iron balls contact only
+// at the head; a spear/sword can contact along the damaging part of its length.
+export function weaponContact(pose,e,model){
+ const {hand,tip,width}=pose,head=model==='flail'||model==='gloves';
+ const fraction=head?1:model==='spear'?.49:.12;
+ const x=hand.x+(tip.x-hand.x)*fraction,y=hand.y+(tip.y-hand.y)*fraction;
+ const z=hand.z+(tip.z-hand.z)*fraction;
+ return projectileEntry({x,y,z,r:width},e,tip.x,tip.y-(tip.z-z)/FLOOR_Y);
+}
+function strikeFlail(g,m,e,t,pose){
+ const p=g.p,{x,y}=e,dist0=dist(e,p),close=dist0<52;
+ const block=e.k==='guard'&&!e.warn&&!e.slow;
+ m.contact={x:pose.tip.x,y:pose.tip.y,z:pose.tip.z,t};
+ hit(g,e,m.d*(close?.35:1),close?0:44,p.x,p.y,m.element);
+ if(!e.dead&&!close){
+  const back=Math.max(57,dist0-(e.boss?0:e.elite?16:44));
+  e.x=clamp(p.x+(x-p.x)*Math.min(1,back/Math.max(1,dist0)),20,WORLD.w-20);
+  e.y=clamp(p.y+(y-p.y)*Math.min(1,back/Math.max(1,dist0)),20,WORLD.h-20);
+  e.slow=Math.max(e.slow||0,e.boss?.30:block?.75:1.10);
+ }
+ if(!m.echo){p.brace=close?.22:.46;landed(g,x,y);}
+}
+export function updateWeaponMotion(g,dt){
+ const p=g.p;if(!g.weaponMoves?.length)return;
+ const current=weapon(p).k;
+ for(const m of g.weaponMoves){
+  if(m.key!==current||m.equip!==p.equip||p.roll>0){m.cancelled=true;continue;}
+  const last=m.elapsed/m.time;
+  m.elapsed=Math.min(m.time,m.elapsed+dt);
+  const next=m.elapsed/m.time;
+  if(m.contact||!m.hits)continue;
+  for(const [part,[from,to]] of contactWindows(m).entries()){
+   const start=Math.max(last,from),end=Math.min(next,to);
+   if(start>end||last>=to)continue;
+   const count=Math.max(1,Math.ceil((end-start)*56));
+   for(let j=0;j<=count;j++){
+    if(g.state!=='play'||g.pending.length||m.contact)break;
+    const t=start+(end-start)*j/count;
+    const pose=weaponPose(m,p,t,part);
+    // The weapon follows the current hand as the player moves. Swept substeps
+    // keep fast attacks from skipping small enemies at normal tick rates.
+    const contacts=[];
+    for(const e of g.entities){
+     if(e.dead||m.hits[part].has(e)||(e.x-p.x)**2+(e.y-p.y)**2>=(m.range+e.r*2+42)**2||g.storyHooks&&!g.storyHooks.canHit(g,e))continue;
+     const entry=weaponContact(pose,e,m.model);
+     if(Number.isFinite(entry))contacts.push({e,entry});
+    }
+    if(!contacts.length)continue;
+    contacts.sort((a,b)=>dist(a.e,p)-dist(b.e,p));
+    g.attackVoice=m.model;
+    for(const {e,entry} of contacts){
+     if(g.state!=='play'||g.pending.length)break;
+     m.hits[part].add(e);
+     const x=e.x,y=e.y;
+     if(m.model==='flail'){strikeFlail(g,m,e,t,pose);}
+     else{
+      const first=!m.struck;
+      const finish=first&&m.execute&&!e.elite&&!e.boss&&rng(g)<m.execute;
+      const d=m.d*(m.model==='twins'?.54:1)*(m.model==='gloves'&&m.heavy?1.75:1)*(p.job==='pike'&&dist(e,p)>m.range*.67?1.30:1);
+      hit(g,e,d,m.model==='twins'?(part?13:8):m.push,p.x,p.y,m.element,finish);
+      if(!m.echo&&first){
+       p.brace=.55;landed(g,x,y);
+       if(p.job==='shade'&&p.shift>0){p.shift=0;aoe(g,x,y,94,m.d*.83,18,0,m.element);fx(g,'ring',x,y,94,'#c3a2e6');}
+      }
+     }
+     m.struck=true;
+     const base=m.model==='flail'||m.model==='gloves'?1:m.model==='spear'?.49:.12,u=base+(1-base)*entry;
+     fx(g,'weapon-hit',pose.hand.x+(pose.tip.x-pose.hand.x)*u,pose.hand.y+(pose.tip.y-pose.hand.y)*u,0,m.color,.18,
+      {a:m.a,z:pose.hand.z+(pose.tip.z-pose.hand.z)*u,heavy:m.heavy||m.model==='sword'||m.model==='flail'});
+     if(m.contact)break;
+    }
+    g.attackVoice=null;
+   }
+  }
+ }
+ g.weaponMoves=g.weaponMoves.filter(m=>!m.cancelled&&m.elapsed<m.time);
+}
+// Paused Story mode keeps its original harvesting and encounter timing.
+function campaignMelee(g,a,range,d,element,echo,execute,model,w){
+ const p=g.p;
+ if(model==='flail'){campaignChain(g,a,range,d,element,echo);return;}
+  let struck=null;const arc=w[6];
+  fx(g,'arc',p.x,p.y,range,echo?'#c79aed':element==='neutral'?'#ffde9a':elementColor(element),.25,{a,arc});
+  for(const e of g.entities){
+   if(e.dead||dist(e,p)>=range+e.r||Math.abs(angle(Math.atan2(e.y-p.y,e.x-p.x),a))>=arc)continue;
+   if(!struck||dist(e,p)<dist(struck,p))struck=e;
+  }
+  // Execution is rolled for the nearest thing the swing actually contacts.
+  const instant=struck&&execute&&!struck.elite&&!struck.boss&&rng(g)<execute?struck:null;
+  for(const e of g.entities){
+   if(e.dead||dist(e,p)>=range+e.r||Math.abs(angle(Math.atan2(e.y-p.y,e.x-p.x),a))>=arc)continue;
+   const closeD=d*(p.job==='pike'&&dist(e,p)>range*.67?1.30:1);
+   if(model==='twins'){hit(g,e,closeD*.54,8,p.x,p.y,element);hit(g,e,closeD*.54,13,p.x,p.y,element);}
+   else hit(g,e,closeD*(model==='gloves'&&!echo&&p.combo%4===0?1.75:1),w[7]+(w[2]===0?Math.min(26,effective(p,0)*.8):0),p.x,p.y,element,e===instant);
+   if(g.state!=='play')break;
+  }
+  if(struck&&!echo){
+   p.brace=.55;landed(g,struck.x,struck.y);
+   if(p.job==='shade'&&p.shift>0){p.shift=0;aoe(g,struck.x,struck.y,94,d*.83,18,0,element);fx(g,'ring',struck.x,struck.y,94,'#c3a2e6');}
+  }
+}
+function campaignChain(g,a,range,d,element,echo){
  const p=g.p,ux=Math.cos(a),uy=Math.sin(a);let nearest=null,travel=Infinity;
  for(const e of g.entities){
   if(e.dead)continue;
@@ -691,7 +795,7 @@ function sentryBolt(g,s,power=1,target=null){
  const t=target??g.entities.reduce((best,e)=>!e.dead&&dist(e,s)<=185&&(!best||dist(e,s)<dist(best,s))?e:best,null);
  if(!t)return false;
  const aim=bodyAim(t),a=Math.atan2(aim.y-s.y,aim.x-s.x);
- shot(g,s.x,s.y,a,375,225,s.d*power,power>.67?'#b9e2d5':'#c79aed',{r:6,element:s.element});
+ shot(g,s.x,s.y,a,375,225,s.d*power,power>.67?'#b9e2d5':'#c79aed',{r:6,element:s.element,model:'sentinel'});
  fx(g,'ring',s.x,s.y,25,power>.67?'#b9e2d5':'#c79aed',.26);
  return true;
 }
@@ -708,49 +812,40 @@ export function attack(g,a,echo=false){
  const p=g.p,item=weapon(p),w=WEAPONS[item.k];
  if((!echo&&p.cd>0)||p.roll>0||g.state!=='play'||(echo&&g.pending.length))return false;
  const d=dmg(p)*(echo?.65:1),range=itemReach(p),element=weaponElement(item),model=weaponModel(item);
+ const motion=motionFor(model),color=echo?'#c79aed':element==='neutral'?(w[1]===2?'#bfc9ff':w[1]===1?'#f5ce93':'#d6e6ed'):elementColor(element);
+ const moves=g.weaponMoves??=[];
+ // A rare-weapon echo may overlap its original swing without interrupting contact.
+ if(!w[1]&&!echo&&moves.some(m=>m.key===item.k&&!m.echo&&m.elapsed/m.time<contactWindows(m).at(-1)?.[1]))return false;
+ g.weaponSounds??=[];g.weaponSounds.push({key:motion.sound,echo});
+ if(g.weaponSounds.length>8)g.weaponSounds.shift();
  if(!echo){p.cd=attackInterval(p);p.combo++;if(w[1])fx(g,'release',p.x,p.y,0,element==='neutral'?'#f7e4af':elementColor(element),.17,{a});}
  p.swing=Math.max(p.swing,echo?.15:.23);p.face=a;
  if(!echo&&!w[1])g.storyHooks?.harvest(g,a,range,w[6],model);
  if(!echo&&p.shutterReady>0&&relic(p,'shutter')){p.shutterReady=0;shot(g,p.x,p.y,a,480,224,d*.55*P.relicPower(p,'shutter'),'#c1e8e4',{pierce:2,r:4});}
  const gift=echo?null:weaponGift(item);
- let execute=gift?.kind==='execute'?gift.odds:0;
+ const execute=gift?.kind==='execute'?gift.odds:0;
+ const m={key:item.k,equip:p.equip,model,a,range,arc:w[1]?0:w[6],color,element,d,echo,execute,reverse:p.combo%2===0,heavy:!echo&&p.combo%4===0,time:echo?motion.time*.84:w[1]?motion.time:Math.min(motion.time,p.cd*.98),elapsed:0,
+  push:w[7]+(w[2]===0?Math.min(26,effective(p,0)*.8):0),hits:w[1]||g.storyHooks?null:[new Set(),new Set()]};
+ if(w[1]&&!echo)g.weaponMoves=moves.filter(m=>m.hits);
+ if(!g.storyHooks)g.weaponMoves.push(m);
  if(gift?.kind==='echo'&&p.combo%gift.every===0)p.echoStrike={a,t:.108,k:item.k,equip:p.equip};
- if(model==='flail'){
-  chainAttack(g,a,range,d,element,echo);
- }else if(model==='sentinel'){
+ if(model==='sentinel'){
   if(echo){if(g.sentry)sentryBolt(g,g.sentry,.65);}
   else{
    const s={x:clamp(p.x+Math.cos(a)*range,20,WORLD.w-20),y:clamp(p.y+Math.sin(a)*range,20,WORLD.h-20),life:2.58,timer:.16,left:3,key:item.k,equip:p.equip,d,element};
    limitArena(g,s,9);g.sentry=s;fx(g,'ring',s.x,s.y,28,'#b9e2d5',.32);
   }
  }else if(!w[1]){
-  let struck=null;const arc=w[6];
-  fx(g,'arc',p.x,p.y,range,echo?'#c79aed':element==='neutral'?'#ffde9a':elementColor(element),.25,{a,arc});
-  for(const e of g.entities){
-   if(e.dead||dist(e,p)>=range+e.r||Math.abs(angle(Math.atan2(e.y-p.y,e.x-p.x),a))>=arc)continue;
-   if(!struck||dist(e,p)<dist(struck,p))struck=e;
-  }
-  // Execution is rolled for the nearest thing the swing actually contacts.
-  const instant=struck&&execute&&!struck.elite&&!struck.boss&&rng(g)<execute?struck:null;
-  for(const e of g.entities){
-   if(e.dead||dist(e,p)>=range+e.r||Math.abs(angle(Math.atan2(e.y-p.y,e.x-p.x),a))>=arc)continue;
-   const closeD=d*(p.job==='pike'&&dist(e,p)>range*.67?1.30:1);
-   if(model==='twins'){hit(g,e,closeD*.54,8,p.x,p.y,element);hit(g,e,closeD*.54,13,p.x,p.y,element);}
-   else hit(g,e,closeD*(model==='gloves'&&!echo&&p.combo%4===0?1.75:1),w[7]+(w[2]===0?Math.min(26,effective(p,0)*.8):0),p.x,p.y,element,e===instant);
-   if(g.state!=='play')break;
-  }
-  if(struck&&!echo){
-   p.brace=.55;landed(g,struck.x,struck.y);
-   if(p.job==='shade'&&p.shift>0){p.shift=0;aoe(g,struck.x,struck.y,94,d*.83,18,0,element);fx(g,'ring',struck.x,struck.y,94,'#c3a2e6');}
-  }
+  if(g.storyHooks)campaignMelee(g,a,range,d,element,echo,execute,model,w);
   if(!echo&&p.job==='forge'&&p.combo%3===0)shot(g,p.x,p.y,a,400,215,d*.63,'#f5ab70',{element:'fire',splash:47,r:7});
  }else{
-  const color=echo?'#c79aed':element==='neutral'?(w[1]===1?'#ffda7c':'#bfc9ff'):elementColor(element);
+  const pose=weaponPose(m,p,0),muzzle=g.storyHooks?17:Math.min(30,Math.hypot(pose.tip.x-p.x,pose.tip.y-p.y));
+  const x=p.x+Math.cos(a)*muzzle,y=p.y+Math.sin(a)*muzzle;
   if(model==='scatter'){
    const volley=new Set();
-   for(const spread of [-.50,-.25,0,.25,.50])shot(g,p.x+Math.cos(a)*17,p.y+Math.sin(a)*17,a+spread,w[6],range,d,color,{element,r:3,main:!echo,volley});
-  }else if(model==='chakram')shot(g,p.x+Math.cos(a)*17,p.y+Math.sin(a)*17,a,w[6],range,d,color,{element,pierce:2,r:8,main:!echo,recall:1});
-  else shot(g,p.x+Math.cos(a)*17,p.y+Math.sin(a)*17,a,w[6],range,d,color,{element,pierce:+(w[7]<0),splash:Math.max(0,w[7]),splashFactor:model==='sling'?.55:w[1]===2?.70:1,r:w[1]===2?8:4,main:!echo,heavy:model==='cross',execute});
+   for(const spread of [-.50,-.25,0,.25,.50])shot(g,x,y,a+spread,w[6],range+17-muzzle,d,color,{element,r:3,main:!echo,volley,model});
+  }else if(model==='chakram')shot(g,x,y,a,w[6],range+17-muzzle,d,color,{element,pierce:2,r:8,main:!echo,recall:1,model});
+  else shot(g,x,y,a,w[6],range+17-muzzle,d,color,{element,pierce:+(w[7]<0),splash:Math.max(0,w[7]),splashFactor:model==='sling'?.55:w[1]===2?.70:1,r:w[1]===2?8:4,main:!echo,heavy:model==='cross',execute,model});
   if(!echo&&p.job==='hunt'&&w[1]===1&&p.combo%3===0)for(const j of [-.25,.25])shot(g,p.x,p.y,a+j,580,315,d*.55,element==='neutral'?'#f7cf83':elementColor(element),{element});
   if(!echo&&p.job==='hex'&&w[1]===2&&p.combo%3===0)shot(g,p.x,p.y,a,380,range,d*.54,element==='neutral'?'#d6aaff':elementColor(element),{element,splash:64,r:7});
  }
@@ -772,6 +867,7 @@ function incoming(g,d,element='neutral'){const p=g.p;if(g.state!=='play'||g.stor
  }
 }
 export function skill(g,i,a,projectileAim=a){const p=g.p,k=p.slots[i];if(![0,1].includes(i)||!k||p.skillCd[i]>0||g.state!=='play')return false;const d=dmg(p)*P.skillPower(p,k),rr=P.skillRange(p,k),rk=P.skillRank(p,k),element=weaponElement(weapon(p));p.skillCd[i]=SKILLS[k][2];if(p.job==='lore')p.cd=0;
+ g.skillSound=['heal','shield','tidewave','mend','ward'].includes(k)?'ward':['cleave','charge','lunge','rake'].includes(k)?'blade':'spell';
  if(p.slots[2]==='cadence')p.skillCd[1-i]=Math.max(0,p.skillCd[1-i]-1-.2*P.skillRank(p,'cadence'));
  if(relic(p,'crossroads')){
   const target=p.crossSkill&&p.crossSkill!==k&&g.entities.find(e=>!e.dead&&dist(p,e)<245);
@@ -1102,15 +1198,17 @@ export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;con
  if(u.roll&&p.rollCd<=0){if(relic(p,'shutter'))p.shutterReady=1.23;if(relic(p,'bellDust')){g.traps.push({x:p.x,y:p.y,r:73,t:.67,d:(12+p.lv*1.55)*P.relicPower(p,'bellDust')});fx(g,'ring',p.x,p.y,73,'#c7b0cf',.67);}p.rx=m?x:Math.cos(p.face);p.ry=m?y:Math.sin(p.face);p.roll=.235;p.rollCd=(p.slots[2]==='finesse'?.83-.035*P.skillRank(p,'finesse'):1.18)*(p.race==='kobold'?.75:1);p.iv=.37;p.shift=.78;if(p.race==='owl')p.raceSurge=1.35;if(p.job==='root'){g.traps.push({x:p.x+p.rx*108,y:p.y+p.ry*108,r:82,t:.33,d:dmg(p)*.56});fx(g,'ring',p.x+p.rx*108,p.y+p.ry*108,82,'#a9c19c',.35);}fx(g,'ring',p.x,p.y,36,'#deafb1');}
  const v=p.roll?505:(relic(p,'swiftroot')&&p.hp<=maxHP(p)*.5?1.12+.03*P.relicRank(p,'swiftroot'):1)*(157+Math.min(66,effective(p,1)*2.2))*(p.slots[2]==='finesse'?1.11+.02*P.skillRank(p,'finesse'):1)*(p.swing?(p.race==='elf'&&WEAPONS[weapon(p).k][1]?1:['twins','gloves'].includes(weaponModel(weapon(p)))?.95:.83):1)*(p.raceSurge>0?(p.race==='human'?1.25:p.race==='owl'?1.16:1):1);
  p.x=clamp(p.x+(p.roll?p.rx:x)*v*dt,21,WORLD.w-21);p.y=clamp(p.y+(p.roll?p.ry:y)*v*dt,21,WORLD.h-21);limitArena(g,p,p.r);g.storyHooks?.bound(g);p.walk=m||p.roll?p.walk+dt*(p.roll?17:11):0;
+ updateWeaponMotion(g,dt);
+ if(g.state!=='play'||g.pending.length)return;
  if(p.echoStrike){const q=p.echoStrike;q.t-=dt;if(q.t<=0){p.echoStrike=null;if(q.equip===p.equip&&q.k===weapon(p).k&&attack(g,q.a,true))note(g,'武器技 · 双響');}}
  const target=u.touchTarget&&!u.touchTarget.dead?u.touchTarget:null,body=target?bodyAim(target):null;
  const floorAim=target?Math.atan2(target.y-p.y,target.x-p.x):p.face;
  const projectileA=body?Math.atan2(body.y-p.y,body.x-p.x):(u.projectileA??floorAim);
  const spellAim=i=>['fan','orb','surge','snare'].includes(p.slots[i])?projectileA:floorAim;
- if(u.fire&&attack(g,WEAPONS[weapon(p).k][1]&&weaponModel(weapon(p))!=='sentinel'?projectileA:floorAim))jobFollowup(g,projectileA);
+ if(u.fire&&attack(g,WEAPONS[weapon(p).k][1]&&weaponModel(weapon(p))!=='sentinel'?projectileA:(u.meleeA??floorAim)))jobFollowup(g,projectileA);
  if(u.q&&skill(g,0,spellAim(0),projectileA))skillFollowup(g,p.slots[0]);
  if(u.e&&skill(g,1,spellAim(1),projectileA))skillFollowup(g,p.slots[1]);
- if(u.race&&ancestral(g,p.race==='kobold'&&m?Math.atan2(y,x):floorAim,projectileA)&&relic(p,'kincoin'))p.rollCd=0;
+ if(u.race&&ancestral(g,p.race==='kobold'&&m?Math.atan2(y,x):floorAim,projectileA)){g.skillSound=['orc','kobold'].includes(p.race)?'spear':['human','stone','owl'].includes(p.race)?'ward':'spell';if(relic(p,'kincoin'))p.rollCd=0;}
  limitArena(g,p,p.r);g.storyHooks?.bound(g);
  if(g.state!=='play'||g.pending.length)return;
  if(relic(p,'wisp')&&p.relicCD<=0){const target=g.entities.filter(e=>!e.dead&&dist(p,e)<278).sort((a,b)=>dist(p,a)-dist(p,b))[0];if(target){p.relicCD=2.7;const aim=bodyAim(target);shot(g,p.x,p.y,Math.atan2(aim.y-p.y,aim.x-p.x),355,315,(12+p.lv*1.7)*P.relicPower(p,'wisp'),elementColor('fire'),{element:'fire',r:7});}}
@@ -1155,6 +1253,8 @@ export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;con
     if(s.main&&s.hit.length===0&&(!s.volley||s.volley.size===0))landed(g,ox,oy);
     s.volley?.add(target.id);
     const execute=!!s.execute&&!s.hit.length&&!target.elite&&!target.boss&&rng(g)<s.execute;s.execute=0;
+    g.attackVoice=s.model;
+    fx(g,'weapon-hit',ix,iy,0,s.c,.20,{a:s.a,z:s.z,heavy:s.heavy||!!s.splash});
     if(s.element==='ice')target.slow=Math.max(target.slow||0,.85);
     if(s.splash){
      if(s.slow){target.slow=Math.max(target.slow,s.slow);for(const e of g.entities)if(e!==target&&!e.dead&&dist(e,{x:ox,y:oy})<s.splash+e.r)e.slow=Math.max(e.slow,s.slow);}
@@ -1166,6 +1266,7 @@ export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;con
      hit(g,target,s.d,s.heavy?44:9,ix,iy,s.element,execute);s.hit.push(target.id);
      if(s.pierce--<=0&&!s.recall)s.dead=true;
     }
+    g.attackVoice=null;
     if(g.state!=='play'||g.pending.length||s.dead)break;
    }
    if(s.left<=0&&!s.dead&&s.splash){aoe(g,x1,y1,s.splash,s.d*.8*(s.splashFactor??1),15,s.slow||0,s.element);fx(g,'ring',x1,y1,s.splash,s.c);}

@@ -2,6 +2,13 @@ const TAU=Math.PI*2;
 const pitch=n=>440*2**((n-69)/12);
 const softEnd=(t,len,fade=.014)=>Math.max(0,Math.min(1,(len-t)/fade));
 const limits={soft:[.095,.14],loot:[.32,.27],slash:[.13,.19],fire:[.12,.22],bell:[.98,.35],hurt:[.19,.36],level:[.46,.29],impact:[.16,.43],impactArc:[.20,.40],impactShield:[.23,.43],impactHeavy:[.23,.50],clear:[1.72,.56],finale:[2.56,.64],quest:[.62,.31],journey:[.85,.32]};
+const attacks={
+ club:[.225,.44],blade:[.28,.48],twins:[.23,.38],fist:[.155,.43],spear:[.188,.38],chain:[.42,.49],
+ bow:[.24,.46],cross:[.29,.50],scatter:[.235,.49],disc:[.28,.41],sling:[.245,.38],
+ wand:[.23,.38],staff:[.37,.48],tome:[.50,.47],sentry:[.46,.44],spell:[.42,.48],ward:[.51,.38],
+ hitSteel:[.20,.49],hitWood:[.19,.49],hitShot:[.15,.45],hitSpell:[.30,.48]
+};
+Object.assign(limits,attacks);
 export const CUES=Object.freeze(Object.keys(limits));
 
 // All tones here are original synth patches, with no audio files or network fetches.
@@ -36,7 +43,52 @@ export function cueSamples(kind,hz=24000,variant=0){
    return vol*(Math.sin(p)+.24*Math.sin(p*2.1)*Math.exp(-30*t))*Math.exp(-decay*t);
   });
  };
- if(kind==='impact'||kind==='impactHeavy'){
+ // Filtered noise sweeps supply a broadband, non-tonal blade/air sound;
+ // damped inharmonic modes make metal, wood and strings decay differently.
+ const sweep=(at,len,vol,freq0,freq1)=>{
+  let low=0,band=0;
+  put(at,len,t=>{
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const u=seed/2147483648-1,progress=t/len;
+   const coef=Math.min(.62,2*Math.sin(Math.PI*(freq0+(freq1-freq0)*progress)*wobble/hz));
+   low+=coef*band;band+=coef*(u-low-.85*band);
+   return band*vol*Math.sin(Math.PI*progress)**.66;
+  });
+ };
+ const metal=(at,span,f,vol,decay=18,partials=[1,1.47,2.83,4.11])=>{
+  put(at,span,t=>vol*partials.reduce((sum,k,i)=>sum+Math.sin(TAU*f*k*wobble*t)*Math.exp(-(decay+i*11)*t)/(1+i),0));
+ };
+ const string=(at,span,f,vol)=>{
+  put(at,span,t=>vol*[1,2,3,5,7].reduce((acc,k)=>acc+Math.sin(TAU*f*k*wobble*t)*Math.exp(-(10+k*4)*t)/Math.sqrt(k),0)*(1-Math.exp(-t*460)));
+ };
+ const magic=(at,span,f,vol,fall=1)=>{
+  put(at,span,t=>{
+   const u=t/span,curve=f*wobble*(t+fall*3*t*t/span)/(1+fall),p=TAU*curve;
+   return vol*Math.sin(p+Math.sin(p*1.43)*2*Math.exp(-t*10))*Math.sin(Math.PI*u)**.68*Math.exp(-t*2.6);
+  });
+ };
+ if(kind==='club'){sweep(.02,.163,1.25,410,1700);knock(.073,.15,108,.51,22);shhh(.077,.092,.48,.19);}
+ else if(kind==='blade'){sweep(.014,.188,1.55,900,2900);metal(.061,.21,591,.40,22);shhh(.083,.12,.71,.43);}
+ else if(kind==='twins'){for(const t of [.005,.088]){sweep(t,.110,1.38,1450,3270);metal(t+.03,.08,875+t*1800,.34,36);}}
+ else if(kind==='fist'){sweep(0,.095,1,350,1170);shhh(.028,.09,.82,.22,.4);knock(.038,.117,135,.48,30);}
+ else if(kind==='spear'){sweep(.017,.132,1.47,2350,900);metal(.072,.105,717,.29,43);shhh(.056,.076,.43,.46);}
+ else if(kind==='chain'){sweep(.027,.21,1,600,1850);for(let i=0;i<6;i++)metal(.025+i*.044,.12,667+i*66,.23+i*.046,34);knock(.184,.195,105,.67,19);}
+ else if(kind==='bow'){string(.012,.21,187,.76);sweep(.005,.151,.95,1450,3280);shhh(.015,.09,.43,.30);}
+ else if(kind==='cross'){knock(.005,.18,184,.75,28);shhh(.007,.10,.95,.40);string(.025,.20,127,.58);metal(.054,.15,668,.23,39);}
+ else if(kind==='scatter'){for(const t of [0,.026,.061]){shhh(t,.09,.8,.42);knock(t+.004,.125,133,.54,32);}sweep(.024,.13,.76,980,2450);}
+ else if(kind==='disc'){sweep(.008,.20,1.13,2990,940);metal(.038,.231,835,.60,15);metal(.106,.15,1090,.19,27);}
+ else if(kind==='sling'){sweep(.005,.178,1.30,770,2840);shhh(.075,.123,.81,.48);knock(.096,.14,185,.37,37);}
+ else if(kind==='wand'){sweep(.006,.13,.5,1810,2700);magic(.002,.166,458,.7,1.4);tone(.048,.17,91,.19);}
+ else if(kind==='staff'){sweep(.01,.29,.81,440,2070);magic(.017,.33,155,.67,.43);knock(.10,.24,98,.81,13);tone(.095,.25,73,.25,'bell');}
+ else if(kind==='tome'){for(const t of [0,.051,.097])shhh(t,.12,.46,.23);magic(.062,.385,106,.92,.34);metal(.118,.33,311,.25,14);knock(.15,.30,83,.52,12);}
+ else if(kind==='sentry'){knock(.018,.21,94,.68,19);tone(.11,.27,69,.41,'bell');tone(.198,.24,77,.51,'bell');}
+ else if(kind==='spell'){sweep(.008,.29,.86,1200,2480);magic(.01,.33,221,.85,.93);tone(.12,.29,86,.30,'bell');}
+ else if(kind==='ward'){tone(.005,.34,55,.52,'horn');tone(.082,.36,64,.45,'bell');tone(.18,.31,71,.38,'bell');sweep(.007,.33,.56,330,1740);}
+ else if(kind==='hitSteel'){knock(0,.168,163,1,29);metal(.006,.175,678,.54,32);shhh(.009,.104,.68,.54);}
+ else if(kind==='hitWood'){knock(0,.181,112,1,23);knock(.014,.16,243,.53,32);shhh(.006,.106,.73,.21);}
+ else if(kind==='hitShot'){shhh(.001,.088,1,.6);knock(.004,.143,238,.67,44);string(.015,.122,263,.23);}
+ else if(kind==='hitSpell'){knock(.018,.192,119,.70,22);magic(.005,.24,369,.76,-.27);sweep(.012,.26,.53,2200,430);}
+ else if(kind==='impact'||kind==='impactHeavy'){
   const heavy=kind==='impactHeavy';knock(0,len,heavy?146:181,1,heavy?24:35);shhh(.002,.1,.8,.54);
   tone(.008,.15,heavy?67:74,.16);
  }else if(kind==='impactArc'){
@@ -113,7 +165,7 @@ export function createSoundEngine(){
    stop(lastMusic);
    for(const [voice,k] of voices)if(k==='level'||k==='bell'||k==='quest'||k==='journey')stop(voice);
   }
-  const v=kind.startsWith('impact')?variation++%3:0,key=kind+':'+v;
+  const v=(kind.startsWith('impact')||Object.hasOwn(attacks,kind))?variation++%3:0,key=kind+':'+v;
   let buffer=buffers.get(key);
   if(!buffer){const pcm=cueSamples(kind,ctx.sampleRate,v);buffer=ctx.createBuffer(1,pcm.length,ctx.sampleRate);buffer.getChannelData(0).set(pcm);buffers.set(key,buffer);}
   const source=ctx.createBufferSource(),gain=ctx.createGain();

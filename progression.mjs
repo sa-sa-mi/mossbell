@@ -25,6 +25,7 @@ const rankMap=(raw,max)=>Object.fromEntries(Object.entries(raw||{}).filter(([k,v
 export function profile(raw,oldClears=0){
  return {version:1,clears:Math.min(999999,int(raw?.clears??oldClears)),plus:range(raw?.plus),silver:Math.min(9999999,int(raw?.silver)),
   base:rankMap(raw?.base,5),skill:rankMap(raw?.skill,3),relic:rankMap(raw?.relic,3),
+  losses:Object.fromEntries(Object.entries(raw?.losses??{}).filter(([id,n])=>/^run:\d+$/.test(id)&&int(n)>0).slice(-256)),
   claimed:Array.isArray(raw?.claimed)?raw.claimed.filter(x=>typeof x==='string').slice(-256):[]};
 }
 export function quote(state,type,id){
@@ -42,11 +43,20 @@ export function setup(state,plus){
  plus=Math.min(state.plus,range(plus));
  return {plus,clears:Math.min(MAX_PLUS,state.clears),base:{...state.base},skill:{...state.skill},relic:{...state.relic}};
 }
+export function claimLoss(state,id,leftover){
+ if(!/^run:\d+$/.test(id)||state.claimed.includes(id))return null;
+ const best=state.losses?.[id]??0,held=Math.min(9999999,int(Math.floor(leftover)));
+ const silver=Math.min(9999999-state.silver,Math.max(0,held-best));
+ if(!silver)return {silver:0,previous:best,state};
+ const losses=Object.fromEntries(Object.entries({...state.losses,[id]:held}).slice(-256));
+ return {silver,previous:best,state:{...state,silver:state.silver+silver,losses}};
+}
 export function claim(state,id,plus,leftover){
  if(typeof id!=='string'||!id||state.claimed.includes(id))return null;
  plus=Math.min(state.plus,range(plus));
- const silver=Math.min(9999999-state.silver,int(Math.floor(leftover))+35+12*plus);
- return {silver,newPlus:plus===state.plus&&state.plus<MAX_PLUS?plus+1:null,unlocks:RELEASES[state.clears+1]??null,state:{...state,clears:Math.min(999999,state.clears+1),plus:Math.min(MAX_PLUS,Math.max(state.plus,plus+1)),silver:state.silver+silver,claimed:[...state.claimed,id].slice(-256)}};
+ const { [id]:previous=0,...losses}=state.losses??{};
+ const silver=Math.min(9999999-state.silver,Math.max(0,int(Math.floor(leftover))-previous)+35+12*plus);
+ return {silver,previous,newPlus:plus===state.plus&&state.plus<MAX_PLUS?plus+1:null,unlocks:RELEASES[state.clears+1]??null,state:{...state,clears:Math.min(999999,state.clears+1),plus:Math.min(MAX_PLUS,Math.max(state.plus,plus+1)),silver:state.silver+silver,losses,claimed:[...state.claimed,id].slice(-256)}};
 }
 export const relicRank=(p,k)=>p.legacy?.relic?.[k]??0;
 export const skillRank=(p,k)=>p.legacy?.skill?.[k]??0;

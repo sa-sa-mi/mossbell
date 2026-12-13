@@ -1,6 +1,7 @@
 import * as beasts from './campaign-beasts.mjs?v=23';
 import {campaignScenery,regionalPalette,regionalExit,regionalQuest} from './campaign-art.mjs?v=23';
-import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=26';
+import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=27';
+import {activePart,weaponPose,motionFor} from './weapon-motion.mjs?v=27';
 const TAU=Math.PI*2, Y=FLOOR_Y, ink='#1b1721';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -312,7 +313,7 @@ export function art(canvas){
   storm:['#594d69','#dfc890','#a995bd'],tide:['#405f69','#8ee3df','#76a9a6'],
   none:['#844c5b','#e3b398','#bc7f76']
  };
- function player(p,time){
+ function player(p,time,movingWeapon=false){
   setLocal(p);
   const rc=RACES[p.race],a=p.face||0,flip=Math.cos(a)<0?-1:1,look=Math.sin(a),back=look<-.66;
   const sprint=!!p.roll,sw=(p.swing||0)>.001,step=Math.sin(p.walk||0),bob=p.walk?Math.abs(step)*-2:Math.sin(time*2)*.7;
@@ -435,11 +436,90 @@ export function art(canvas){
    line([[-17,-42],[-12,-40],[0,-41],[11,-39],[19,-41]],'#cf9dbc',1.28);
   }
   const item=weapon(p),held=weaponModel(item), ww=WEAPONS[item?.k];
-  if(ww){
+  if(ww&&!movingWeapon){
    c.save();c.translate(0,look*3);
    if(sw){c.translate(held==='sword'?3:2,-2);c.rotate(look*.18-.12);}else c.rotate(look*.11);
    const element=weaponElement(item);heldWeapon(held,ww[1],rc[3],sw,back,time,element==='neutral'?null:ELEMENTS[element].color);
    c.restore();
+  }
+  c.restore();
+ }
+ const projectWeapon=q=>{const [x,y]=at(q.x,q.y);return [x,y-q.z*cam.z];};
+ function motionArt(p,m,time){
+  const t=m.elapsed/m.time,kind=m.model,mode=motionFor(kind).pose,part=mode==='dual'&&t>=.49?1:0;
+  const pose=weaponPose(m,p,t,part),from=projectWeapon(pose.shoulder),h=projectWeapon(pose.hand),b=projectWeapon(pose.tip),z=cam.z;
+  if(m.echo)c.globalAlpha=.63;
+  if(activePart(m,t)>=0){
+   const ghost=[];
+   for(let j=5;j>=0;j--){const u=t-j*.023;if(activePart(m,u)===part)ghost.push(projectWeapon(weaponPose(m,p,u,part).tip));}
+   if(ghost.length>=2){
+    line(ghost,m.color+'48',(kind==='sword'?9:5)*z);
+    line(ghost,m.color+'bb',2*z);
+   }
+  }
+  line([from,h],ink,9*z);
+  line([from,h],dress[p.job||'none'][0],5*z);
+  c.save();c.translate(h[0],h[1]);c.rotate(Math.atan2(b[1]-h[1],b[0]-h[0]));c.scale(z,z);
+  const l=Math.hypot(b[0]-h[0],b[1]-h[1])/z,col=m.color,metal=col==='#d6e6ed'?'#aab9bd':col;
+  ellipse(0,0,5,4,RACES[p.race][3],ink,1.65);
+  if(kind==='flail'){
+   line([[-7,0],[9,0]],ink,6);line([[-7,0],[9,0]],'#a78567',3);
+   line([[8,0],[l,0]],ink,4);line([[8,0],[l,0]],'#b2a9a1',1.6);
+   for(let i=12;i<l-6;i+=8)ellipse(i,0,2.9,1.65,null,'#dad5bd',1);
+   shape([[l-6,-5],[l+1,-8],[l+8,-3],[l+7,5],[l,8],[l-7,4]],'#7c8390',ink,2);
+   line([[l-4,-3],[l,-5],[l+4,-2]],'#c1c7c6',1.2);
+  }else if(kind==='gloves'){
+   line([[0,0],[l,0]],'#6e6b77',10);
+   shape([[l-7,-6],[l+4,-7],[l+9,-3],[l+8,5],[l-2,7],[l-8,4]],metal,ink,2);
+   for(let i=0;i<3;i++)line([[l+i*2,-4],[l+i*2+1,2]],'#696571',1.1);
+  }else if(kind==='club'){
+   shape([[-7,-3],[l*.38,-4],[l-7,-8],[l,-5],[l+2,3],[l-5,7],[l*.26,4],[-7,3]],'#987354',ink,2.2);
+   line([[l*.35,-1],[l-6,-3],[l-2,-1]],'#dbb486',1.75);
+   for(let i=0;i<3;i++)line([[2+i*3,-3],[3+i*3,3]],'#d1b59e',1);
+  }else if(kind==='spear'){
+   line([[-15,0],[l-18,0]],ink,5.3);line([[-15,0],[l-18,0]],'#a4805e',2.8);
+   shape([[l-26,0],[l-17,-5],[l,0],[l-17,5]],metal,ink,1.65);
+   line([[l-21,0],[l-3,0]],'#f4e4cd',1);
+  }else if(kind==='sword'||kind==='twins'){
+   const w=kind==='sword'?7:4;
+   if(mode==='dual'){
+    // Off hand follows through behind the blade that actually lands.
+    line([[-5,4],[-17,11],[-24,26]],ink,6);
+    line([[-16,11],[-24,26]],metal,2.5);
+   }
+   line([[-9,0],[6,0]],ink,6.4);line([[-9,0],[6,0]],'#a98f6b',3.1);
+   shape([[6,-w],[l-10,-w*.80],[l,0],[l-11,w*.82],[6,w]],metal,ink,2);
+   line([[5,-w-2],[5,w+2]],'#c09c71',3.65);
+   line([[10,-w*.57],[l-9,-w*.45],[l-3,0]],'#f0eee1',1.3);
+  }else if(kind==='bow'){
+   const n=Math.min(17,l*.76);
+   line([[n,-17],[3,-10],[0,0],[3,10],[n,17]],ink,5);
+   line([[n,-17],[3,-10],[0,0],[3,10],[n,17]],'#ba9674',2.8);
+   line([[n,-17],[n-10*Math.sin(Math.PI*t),0],[n,17]],'#f4dcc0',1.2);
+   if(t<.28)line([[n,0],[n+10,0]],col,1.8);
+  }else if(kind==='cross'||kind==='scatter'){
+   shape([[-10,-3],[l-3,-5],[l+2,-2],[l+2,3],[7,5],[-5,6]],'#887665',ink,2.2);
+   line([[4,-7],[l,-4]],metal,2);
+   if(kind==='cross'){line([[10,-12],[16,-4],[16,4],[10,12]],ink,2.7);line([[10,-12],[9,0],[10,12]],'#edd6ba',1.1);}
+   else line([[8,-1],[l,1]],'#aab7ae',1.8);
+  }else if(kind==='chakram'){
+   if(t>.64){ellipse(l*.61,0,8,8,ink,col,2);ellipse(l*.61,0,4,4,null,col,1);}
+   else line([[1,2],[l*.62,0]],RACES[p.race][3],4);
+  }else if(kind==='sling'){
+   const swing=Math.sin(t*8)*8;
+   line([[1,-1],[l*.62,swing*.75],[l,swing]],'#c4a38c',1.75);
+   ellipse(l,swing,4.2,2.5,'#94755f',ink,1);
+  }else if(kind==='tome'){
+   const spread=10+5*Math.sin(t*Math.PI);
+   shape([[2,-8],[8,-spread],[l,-9],[l+4,0],[l,8],[9,spread],[2,6]],'#725973',ink,2);
+   shape([[5,-7],[l-2,-7],[l+1,0],[l-2,7],[5,7],[9,0]],'#dec9ac',null);
+   line([[9,0],[l+1,0]],'#836d74',1);glint(l-3,0,4,col);
+  }else{
+   line([[-8,0],[l,0]],ink,5);line([[-8,0],[l,0]],'#a98a70',2.4);
+   const r=kind==='wand'?3.2:6.7;
+   shape([[l-r,0],[l,-r],[l+r,0],[l,r]],col,ink,1.6);
+   if(kind==='sentinel')line([[l-9,-8],[l-10,0],[l-9,8]],'#b0dac7',2);
+   if(t<.42)glint(l,0,r*(1.45-t),col);
   }
   c.restore();
  }
@@ -832,7 +912,21 @@ export function art(canvas){
   const tail=(s.heavy?28:22)*z,tip=(s.r>=7?6:5)*z,half=(s.r>=7?5:2.6)*z;
   line([[x-ux*tail,yy-uy*tail],[x,yy]],s.c,Math.max(1.65,half*.74));
   line([[x-ux*tail*.56,yy-uy*tail*.56],[x,yy]],'#fff2cd',Math.max(1,half*.31));
-  if(s.recall){
+  if(s.model==='bow'||s.model==='cross'){
+   const q=s.model==='cross'?20:17;
+   const pt=(d,w)=>[x+(ux*d-uy*w)*z,yy+(uy*d+ux*w)*z];
+   line([pt(-q,0),pt(2,0)],'#302834',(s.model==='cross'?4:3)*z);
+   line([pt(-q,0),pt(2,0)],s.c,1.7*z);
+   shape([pt(5,0),pt(-3,-3),pt(-3,3)],'#fff1cb','#46394a',1.15);
+   line([pt(-q,-3),pt(-q+4,0),pt(-q,3)],s.c,1.75*z);
+  }else if(s.model==='sling'||s.model==='scatter'){
+   const r=(s.model==='sling'?4:2.7)*z;ellipse(x,yy,r,r*.85,s.model==='sling'?'#c2ad9e':s.c,ink,1.15);
+  }else if(s.model==='staff'||s.model==='tome'||s.model==='sentinel'){
+   const r=s.r*.75*z,a=time*14;
+   ellipse(x,yy,r*1.32,r*1.32,s.c+'55');
+   if(s.model==='tome'){for(const d of [-1,1])ellipse(x+Math.cos(a+d*1.55)*r,yy+Math.sin(a+d*1.55)*r,2.1*z,2.1*z,'#eee3ff');}
+   glint(x,yy,r,s.c);glint(x,yy,r*.58,'#fff5e8');
+  }else if(s.recall){
    const r=7*z,rot=time*18;
    ellipse(x,yy,r,r*.83,'#243948',s.c,2.1);
    glint(x+Math.cos(rot)*r*.68,yy+Math.sin(rot)*r*.60,2.9*z,'#fff2cd');
@@ -887,7 +981,12 @@ export function art(canvas){
    if(fade){c.save();c.globalAlpha=.46;}
    landscape.drawSprite(env(),o,id,time);
    if(fade)c.restore();
-  }else if(type==='prop')storyCampProp(o,time);else if(type==='hedge')hedge(o);else if(type==='e')enemy(o,time);else{orbit(o,time,false);player(o,time);orbit(o,time,true);}}
+  }else if(type==='prop')storyCampProp(o,time);else if(type==='hedge')hedge(o);else if(type==='e')enemy(o,time);else{
+   const moves=(g.weaponMoves??[]).filter(m=>!m.cancelled&&m.key===weapon(o).k&&m.equip===o.equip);
+   orbit(o,time,false);player(moves.length?{...o,face:moves.at(-1).a}:o,time,moves.length>0);
+   for(const m of moves){c.save();motionArt(o,m,time);c.restore();}
+   orbit(o,time,true);
+  }}
   if(g){
    // Keep nearby hazards legible when player fire passes through them.
    for(const hostile of [false,true])for(const s of g.shots)if(!!s.foe===hostile&&!s.dead&&vis(s))drawShot(s,time);
@@ -898,7 +997,20 @@ export function art(canvas){
      const zz=cam.z,a=f.a,[mx,my]=at(f.x+Math.cos(a)*22,f.y+Math.sin(a)*22),py=my-SHOT_HEIGHT*zz,r=(5+5*(1-t))*zz;
      glint(mx,py,r,f.c);glint(mx,py,r*.48,'#fffae4');
     }
-    else if(f.k==='arc'){const q=[];for(let j=0;j<=20;j++){const an=f.a-f.arc+j*f.arc/10;q.push(at(f.x+Math.cos(an)*f.r,f.y+Math.sin(an)*f.r));}shape([[x,y],...q],'#e7b47b36',null);line(q,f.c,4*cam.z);}
+    else if(f.k==='arc'){
+     // Skill shockwaves have no filled cone. Their crescent travels outward.
+     const q=[],rr=f.r*(1-t*.31),lift=13*cam.z;
+     for(let j=0;j<=16;j++){const an=f.a-f.arc+j*f.arc/8;const [xx,yy]=at(f.x+Math.cos(an)*rr,f.y+Math.sin(an)*rr);q.push([xx,yy-lift]);}
+     line(q,f.c+'72',9*cam.z);line(q.slice(2,-2),f.c,2.1*cam.z);
+    }
+    else if(f.k==='weapon-hit'){
+     const zz=cam.z,py=y-(f.z??15)*zz,n=f.heavy?7:4;
+     for(let j=0;j<n;j++){
+      const a=f.a+.9+j*TAU/n,reach=(f.heavy?27:17)*(1-t*.78)*zz,ox=Math.cos(a),oy=Math.sin(a);
+      line([[x+ox*reach*.48,py+oy*reach*.48],[x+ox*reach,py+oy*reach]],j%2?f.c:'#fff4de',(j%2?1.4:2.1)*zz);
+     }
+     if(t>.64)glint(x,py,6*zz,f.c);
+    }
     else if(f.k==='chain'){
      const [tx,ty]=at(f.tx,f.ty),z=cam.z,pts=[[x,y-9*z]],swing=Math.sin((1-t)*Math.PI)*8*z;
      for(let i=1;i<=6;i++){const u=i/6;pts.push([x+(tx-x)*u,y+(ty-y)*u-9*z+Math.sin(u*Math.PI)*swing]);}
