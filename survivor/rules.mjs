@@ -79,3 +79,28 @@ export function chooseOffers(p,weapons,skills,random){
  if(!result.length)result.push({id:'silver',type:'b',rank:1});
  return result;
 }
+
+// Treasures never occupy a new slot. Elite chests upgrade two distinct
+// owned cards when possible, favoring attack + relic if both can improve.
+export function treasure(p,rare,random){
+ const s=p.survivor;
+ const eligible=['w','s','r'].flatMap(type=>Object.entries(type==='r'?s.relics:s[type]).filter(([,rank])=>rank<MAX_RANK).map(([id,rank])=>({id,type,rank:rank+1})));
+ const take=pool=>pool[Math.floor(random()*pool.length)];
+ const first=take(rare&&eligible.some(o=>o.type!=='r')?eligible.filter(o=>o.type!=='r'):eligible);
+ const rest=eligible.filter(o=>o!==first);
+ const other=rare&&take(first?.type!=='r'&&rest.some(o=>o.type==='r')?rest.filter(o=>o.type==='r'):rest);
+ const upgrades=[first,other].filter(Boolean);
+ return {upgrades,coins:(rare?10:4)+(rare?2:1)*4-upgrades.length*4};
+}
+
+// Scaling is tied to the bell, not to the player's build.
+export function wavePressure(f,plus){
+ const ramp=Math.max(0,Math.min(1,(f-.30)/.7))**1.23;
+ const help=plus<0?1+.23*plus:1;
+ const count=f>=.78&&plus>=0?2:f>=.52?1:0;
+ return {ramp:ramp*help,count,cap:Math.round(ramp*help*14),period:1-ramp*help*.24};
+}
+
+export function localPoint(x,y,rect,rotated){
+ return rotated?[y-rect.top,rect.right-x]:[x-rect.left,y-rect.top];
+}

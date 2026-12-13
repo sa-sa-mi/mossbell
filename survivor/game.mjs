@@ -1,12 +1,13 @@
-import * as C from './core.mjs';
-import * as V from './rules.mjs';
-import {art} from './art.mjs';
+import * as C from './core.mjs?v=2';
+import * as V from './rules.mjs?v=2';
+import {art} from './art.mjs?v=2';
 import {createSoundEngine} from '../sound.mjs?v=28';
 import {MIN_PLUS,difficultyLabel} from '../progression.mjs?v=31';
 
 const $=id=>document.getElementById(id);
-const root=$('app'), menu=$('menu'), move=$('move'), view=art($('field')), audio=createSoundEngine();
-const glyph=['⚔','➶','✶'],keys=new Set(),touch=matchMedia('(pointer:coarse)');
+const root=$('app'), frameEl=$('screen-frame'), map=$('minimap').getContext('2d'), menu=$('menu'), move=$('move'), view=art($('field')), audio=createSoundEngine();
+const glyph=['⚔','➶','✶'],keys=new Set(),touch=matchMedia('(any-pointer:coarse)'), portrait=matchMedia('(orientation: portrait)');
+let usedTouch=touch.matches,lootTime=0,mapIn=0;
 const SAVE='mossbell-survival-preview-v1';
 let bank=readBank(),screen='home',race='human',mode='standard',plus=0,g=null,rate=1,result=null,muted=false,cueTime=0,impactWait=0,touchAxis={x:0,y:0},pid=null,origin=null;
 const cache=new Map(), escape=s=>String(s??'').replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[v]));
@@ -42,14 +43,14 @@ const panel=(label,title,body,cls='')=>'<article class="panel '+cls+'"><div clas
 function show(next){
  screen=next;keys.clear();resetStick();menu.hidden=screen==='play';
  $('hud').hidden=!g||!['play','draft','pause'].includes(screen);
- move.hidden=screen!=='play'||!touch.matches;draw();
+ move.hidden=screen!=='play'||!usedTouch;draw();
  if(!menu.hidden){menu.tabIndex=-1;menu.focus({preventScroll:true});}
 }
 function draw(){
  if(screen==='home'){
   menu.innerHTML='<article class="panel home"><img src="../forest-seal.svg" alt=""><div class="kicker">MOSSBELL · SURVIVAL PREVIEW</div><h1>宵鐘の森</h1><p class="sub">操作は移動だけ。武器とスキルを組み合わせ、鐘が鳴る森で生き延びる。</p><div class="wallet">✦ 銀貨 '+bank.silver+'</div><div class="actions">'+btn('キャラを選ぶ','setup','','primary')+btn('殿堂','hall')+btn('遊び方','help')+'</div><p class="sub" style="margin-top:.85rem"><a href="../">従来版へ</a> · セーブは別々です</p></article>';
  }else if(screen==='help'){
-  menu.innerHTML=panel('HOW TO PLAY','遊び方','<p>PCは WASD／矢印キー、スマホは画面左側をドラッグして移動します。攻撃ボタンも回避ボタンもありません。攻撃は自動です。</p><p>敵を倒すと経験値が直接入り、レベルアップで時間が止まります。3枚から1枚を選び、武器・スキルは同じ攻撃枠、遺物は別の6枠に入ります。同じものを選ぶと最大Lv 5まで強化できます。</p><p>宝箱は触れると銀貨を入手。敗北でも持ち帰り、次回から使うキャラを解放できます。ボスの攻撃は地面の予告で避けましょう。</p><div class="actions">'+btn('戻る','home')+'</div>');
+  menu.innerHTML=panel('HOW TO PLAY','遊び方','<p>PCは WASD／矢印キー、スマホは横向き表示で、画面左側をドラッグして移動します。攻撃ボタンも回避ボタンもありません。攻撃は自動です。</p><p>敵を倒すと経験値が直接入り、レベルアップで時間が止まります。3枚から1枚を選び、武器・スキルは同じ攻撃枠、遺物は別の6枠に入ります。同じものを選ぶと最大Lv 5まで強化できます。</p><p>金の宝箱は取得済みの武器・スキル・遺物を1つ強化し、銀貨も手に入ります。エリートの紫の宝箱は2つ強化。小地図のひし形が目印です。銀貨は敗北でも持ち帰り、次回から使うキャラを解放できます。ボスの攻撃は地面の予告で避けましょう。</p><div class="actions">'+btn('戻る','home')+'</div>');
  }else if(screen==='setup'){
   const races=Object.entries(V.RACE).map(([id,r])=>{
    const open=bank.owned.includes(id),current=id===race,button=open?btn(current?'選択中':'選ぶ','select',id,current?'primary':'','aria-pressed="'+current+'"'):btn('✦ '+r.cost+' で解放','unlock',id,'',bank.silver<r.cost?'disabled':'');
@@ -82,7 +83,7 @@ function action(k,value){
  if(k==='start'&&screen==='setup'){
   if(!bank.owned.includes(race))return;
   const seed=crypto.getRandomValues(new Uint32Array(1))[0]||1;
-  g=C.survivorRun(race,seed,mode,plus);rate=1;result=null;cueTime=0;cache.clear();timeDebt=0;show('play');audio.play('journey');
+  g=C.survivorRun(race,seed,mode,plus);rate=1;result=null;cueTime=lootTime=mapIn=0;cache.clear();timeDebt=0;show('play');audio.play('journey');
  }else if(k==='select'&&bank.owned.includes(value)){
   race=value;draw();menu.querySelector('[data-act="start"]')?.focus({preventScroll:true});
  }else if(k==='unlock'){
@@ -111,39 +112,71 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{if(screen==='play')show('pause');});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='play')show('pause');});
-function resetStick(){pid=null;origin=null;touchAxis={x:0,y:0};$('stick').style.left='';$('stick').style.top='';$('stick').style.bottom='';$('stick').firstElementChild.style.transform='';}
-function setStick(e){const dx=e.clientX-origin.x,dy=e.clientY-origin.y,d=Math.hypot(dx,dy),rad=38,scale=d>rad?rad/d:1;touchAxis={x:d<7?0:dx*scale/rad,y:d<7?0:dy*scale/rad};$('stick').firstElementChild.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';}
+function resetStick(){pid=null;origin=null;$('stick').style.left='';$('stick').style.top='';$('stick').style.bottom='';$('stick').firstElementChild.style.transform='';touchAxis={x:0,y:0};}
+function local(e){
+ const rect=frameEl.getBoundingClientRect();
+ return V.localPoint(e.clientX,e.clientY,rect,usedTouch&&portrait.matches&&frameEl.clientWidth>frameEl.clientHeight);
+}
+function setStick(e){const [x,y]=local(e),dx=x-origin.x,dy=y-origin.y,d=Math.hypot(dx,dy),rad=38,scale=d>rad?rad/d:1;touchAxis={x:d<7?0:dx*scale/rad,y:d<7?0:dy*scale/rad};$('stick').firstElementChild.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)';}
 move.addEventListener('pointerdown',e=>{
  if(screen!=='play'||pid!==null)return;
- e.preventDefault();audio.ready();pid=e.pointerId;origin={x:e.clientX,y:e.clientY};
- const ring=$('stick');ring.style.left=(origin.x-39)+'px';ring.style.top=(origin.y-39)+'px';ring.style.bottom='auto';
+ e.preventDefault();audio.ready();pid=e.pointerId;const [x,y]=local(e);origin={x,y};
+ const ring=$('stick');ring.style.left=(x-39)+'px';ring.style.top=(y-39)+'px';ring.style.bottom='auto';
  move.setPointerCapture(pid);setStick(e);
 },{passive:false});
 move.addEventListener('pointermove',e=>{if(pid===e.pointerId)setStick(e);});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])move.addEventListener(event,e=>{if(pid===e.pointerId)resetStick();});
 for(const event of ['gesturestart','gesturechange','contextmenu','selectstart'])root.addEventListener(event,e=>{if(screen==='play')e.preventDefault();},{passive:false});
-touch.addEventListener('change',()=>{move.hidden=screen!=='play'||!touch.matches;});
+function syncLayout(){
+ document.documentElement.classList.toggle('touch-mode',usedTouch);
+ move.hidden=screen!=='play'||!usedTouch;resetStick();keys.clear();view.requestResize();
+}
+touch.addEventListener('change',()=>{usedTouch=touch.matches;syncLayout();});
+portrait.addEventListener('change',syncLayout);
+root.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!usedTouch){usedTouch=true;syncLayout();}},{capture:true});
 function html(id,value){if(cache.get(id)!==value){cache.set(id,value);$(id).innerHTML=value;}}
 function bar(id,f){$(id).style.width=(Math.max(0,Math.min(1,f))*100).toFixed(2)+'%';}
-function hud(){
+function drawMap(){
+ const scale=(x,y)=>[6+x/C.WORLD.w*116,6+y/C.WORLD.h*78];
+ map.clearRect(0,0,128,90);map.fillStyle='#212531';map.fillRect(0,0,128,90);
+ if(g.arena){const [x,y]=scale(g.arena.x,g.arena.y);map.beginPath();map.ellipse(x,y,g.arena.r/C.WORLD.w*116,g.arena.r/C.WORLD.h*78,0,0,Math.PI*2);map.strokeStyle='#bb8d79';map.stroke();}
+ function pin(o,color,r,diamond=false){
+  const [x,y]=scale(o.x,o.y);map.beginPath();
+  if(diamond){map.moveTo(x,y-r);map.lineTo(x+r,y);map.lineTo(x,y+r);map.lineTo(x-r,y);map.closePath();}
+  else map.arc(x,y,r,0,Math.PI*2);
+  map.fillStyle=color;map.fill();
+ }
+ for(const o of [...g.boxes,...g.drops])if(o.kind==='chest'&&!o.open)pin(o,o.rare?'#c6b4ff':'#d7b877',o.rare?3:2,true);
+ for(const e of g.entities)if(!e.dead&&(e.elite||e.boss))pin(e,'#df8c87',e.boss?3:2);
+ pin(g.p,'#f8ebbb',3);
+}
+function hud(delta){
  const p=g.p,b=g.entities.find(e=>e.boss&&!e.dead),bell=C.bellTimes(g)[g.phase];
  html('label',b?'ボス戦':('次の鐘 '+(g.phase+1)+' / '+C.bellTimes(g).length));
- html('timer',b?'⚑':fmt((bell??g.t)-g.t));bar('xp',p.xp/C.survivorXP(p.lv));
- html('statusText','<b>Lv '+p.lv+' · '+C.RACES[p.race][0]+'</b><span>✦ '+p.gold+'　撃破 '+g.kills+'</span>');
- const max=C.maxHP(p);bar('hp',p.hp/max);$('hp').parentElement.setAttribute('aria-label','HP '+Math.ceil(p.hp)+' / '+Math.ceil(max));
+ html('timer',b?'⚑':fmt((bell??g.t)-g.t));bar('playerXp',p.xp/C.survivorXP(p.lv));
+ html('raceMark',C.ANCESTRIES[p.race].mark);html('statusText','<b>LV '+p.lv+' · '+C.RACES[p.race][0]+'</b>');
+ html('balance','<b>✦</b> '+p.gold+'　<span>撃破 '+g.kills+'</span>');
+ const next=C.nextBoss(g);html('forecast',next?'次のボス　'+escape(next.name)+'<b>弱点 '+escape(C.ELEMENTS[next.weak]?.name??'なし')+'</b>':'');
+ if((mapIn-=delta)<=0){mapIn=.12;drawMap();}
+ const max=C.maxHP(p);bar('hp',p.hp/max);html('hpReadout',Math.ceil(p.hp)+' / '+Math.ceil(max));$('hp').parentElement.setAttribute('aria-label','HP '+Math.ceil(p.hp)+' / '+Math.ceil(max));
  html('attacks',slots(p,'w'));html('relics',slots(p,'r'));
  $('boss').hidden=!b;if(b){html('bossName',escape(b.name)+'　弱点 '+(C.ELEMENTS[b.weak]?.name??'なし'));bar('bossHp',b.hp/b.max);}
- html('notice',escape(g.feed[0]?.s??''));$('banner').hidden=cueTime<=0;
+ html('notice',escape(g.feed[0]?.s??''));$('banner').hidden=cueTime<=0;$('lootCue').hidden=lootTime<=0;
 }
 let prior=performance.now(),timeDebt=0;
 const dt=1/60,pressed=(a,b)=>keys.has(a)||keys.has(b);
 function frame(now){
  const delta=Math.min(.05,Math.max(0,(now-prior)/1000));prior=now;
  if(screen==='play'&&g){
-  timeDebt+=delta*rate;cueTime=Math.max(0,cueTime-delta);impactWait=Math.max(0,impactWait-delta);
+  timeDebt+=delta*rate;cueTime=Math.max(0,cueTime-delta);lootTime=Math.max(0,lootTime-delta);impactWait=Math.max(0,impactWait-delta);
   const x=Number(pressed('KeyD','ArrowRight'))-Number(pressed('KeyA','ArrowLeft'))+touchAxis.x,y=Number(pressed('KeyS','ArrowDown'))-Number(pressed('KeyW','ArrowUp'))+touchAxis.y;
   const phase=g.phase;
   while(timeDebt>=dt&&g.state==='play'&&!g.pending.length){C.step(g,dt,{x,y,a:(x||y)?Math.atan2(y,x):g.p.face});timeDebt-=dt;C.touchWorld(g);}
+  if(g.treasureCue){
+   const o=g.treasureCue;g.treasureCue=null;lootTime=3.6;
+   html('lootCue','<strong>'+(o.rare?'希少宝箱':'宝箱を開けた')+'</strong><span>'+escape([...o.labels,'銀貨 +'+o.coins].join('　／　'))+'</span>');
+   audio.play(o.rare?'quest':'loot',.9);
+  }
   if(g.weaponSounds?.length){audio.play(g.weaponSounds[0].key,.42);g.weaponSounds.length=0;}
   if(g.skillSound){audio.play(g.skillSound,.54);g.skillSound=null;}
   if(g.impactCue&&impactWait<=0){audio.play(g.impactCue.rank>=3?'impactHeavy':g.impactCue.rank===2?'impactShield':'impact',.54);g.impactCue=null;impactWait=.09;}
@@ -152,8 +185,8 @@ function frame(now){
   else if(g.pending.length){timeDebt=0;audio.play('level');show('draft');}
  }
  view.render(g,delta,now/1000,null,screen);
- if(g&&!$('hud').hidden)hud();
+ if(g&&!$('hud').hidden)hud(delta);
  requestAnimationFrame(frame);
 }
 addEventListener('storage',e=>{if(e.key===SAVE){bank=readBank();plus=Math.min(plus,bank.plus);if(['home','setup','hall'].includes(screen))draw();}});
-show('home');requestAnimationFrame(frame);
+syncLayout();show('home');requestAnimationFrame(frame);

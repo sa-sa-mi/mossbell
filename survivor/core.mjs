@@ -1,4 +1,4 @@
-import * as V from './rules.mjs';
+import * as V from './rules.mjs?v=2';
 import * as P from '../progression.mjs?v=31';
 import {AUTO_ARTS,AUTO_RANGE,FORMS} from '../auto-arts.mjs?v=30';
 export {AUTO_ARTS,FORMS};
@@ -528,7 +528,7 @@ export function touchWorld(g){
 export function nearest(g){return [...g.boxes,...g.drops,...g.merchants].filter(x=>!x.open&&dist(g.p,x)<85).sort((a,b)=>dist(g.p,a)-dist(g.p,b))[0];}
 export function loot(g,o,boss=false){if(!o||o.open||o.kind!=='chest'||(!boss&&dist(g.p,o)>85))return false;
  const p=g.p;o.open=true;
- if(p.survivor){const coins=boss?11+g.phase*4:o.rare?10:4;p.gold+=coins;if(!boss)note(g,'宝箱 · 銀貨 +'+coins);return true;}
+ if(p.survivor)return survivorTreasure(g,o,boss);
  if(o.relic&&!o.rare){g.pending.push({kind:'relic'});return true;}
  const rare=!!o.rare,t=Math.min(6,((boss||rare)?2:1)+Math.max(0,g.phase-(boss?1:0))+(rng(g)<.15?1:0)),
   k=pick(g,keys(WEAPONS).filter(k=>P.allowed(g,'weapon',k)&&(!boss||WEAPONS[k][1]===WEAPONS[weapon(p).k][1])));
@@ -598,9 +598,9 @@ function hit(g,e,d,k=0,x=g.p.x,y=g.p.y,element='neutral',execute=false){if(e.dea
   addXP(g,e.boss?75+g.phase*55:e.elite?76:e.k==='brute'||e.k==='ram'||e.k==='guard'?19:e.k==='spitter'?16:11);
   if(e.boss)finish(g,e);
   else if(e.elite){
-   g.p.gold+=5;const hasRelic=rng(g)<1/3;
+   g.p.gold+=5;const hasRelic=!g.p.survivor&&rng(g)<1/3;
    g.drops.push({x:e.x,y:e.y,kind:'chest',open:false,rare:true,relic:hasRelic});
-   note(g,hasRelic?'強敵撃破 · 遺物入りの希少宝箱':'強敵撃破 · 希少宝箱');
+   note(g,g.p.survivor?'強敵撃破 · 希少宝箱':hasRelic?'強敵撃破 · 遺物入りの希少宝箱':'強敵撃破 · 希少宝箱');
   }else if(rng(g)<.014&&g.drops.filter(o=>!o.open&&!o.rare).length<12)g.drops.push({x:e.x,y:e.y,kind:'chest',open:false});else if(rng(g)<.085)g.p.gold++;
  }}
 
@@ -1217,7 +1217,8 @@ export function spawn(g,boss=null,forced=null,point=null,group=0){const p=g.p,a=
  const {name,element,weak,resist}=ENEMY_GUIDE[k];
  const shortBoss=boss&&g.loop?.mode==='short', h=boss?Math.round(boss[2]*(1.47+g.phase*.09)*(shortBoss?(g.phase===0?.54:.72):autoRun(g)&&g.phase>0?(g.phase===2?1.17:1.09):1)):Math.round(hp*(1+g.t/(elite?595:490))),e={id:++g.seq,x,y,r:rad,k,boss:!!boss,hp:h,max:h,v:v*(1+g.t/7650),d:Math.round(dmg*(!boss&&g.t<105?.91:1+(!boss?g.phase*.08:0)))+Math.floor(g.t/82)+(boss?8+g.phase*6:0),a:0,age:0,phase:g.phase,cd:.8+rng(g),flash:0,slow:0,seed:rng(g),name,hue:boss?.[5],elite:!!elite,element,weak,resist,group};if(beast)Object.assign(e,{k:beast.base,campaignKind:beast.id,plusMob:true,name:beast.name,element:beast.element,weak:beast.weak,resist:beast.resist,hue:beast.hue,r:beast.r,hp:Math.round(visitor[2]*(1+g.t/610)),v:beast.v,d:e.d+2});
  const pressure=autoRun(g)?enemyPressure(g,boss?'boss':elite?'elite':'normal'):{hp:1,power:1};
- const progress=g.t/bellTimes(g).at(-1),scale=!p.survivor?1:boss?(g.phase===0?.74:g.phase===1?1.10:1.42):elite?.88+progress*.43:.80+progress*.65;
+ const threat=p.survivor?V.wavePressure(g.t/bellTimes(g).at(-1),plus):null;
+ const progress=g.t/bellTimes(g).at(-1),scale=!p.survivor?1:(boss?(g.phase===0?.74:g.phase===1?1.10:1.42):elite?.88+progress*.43:.80+progress*.65)*(boss?1+threat.ramp*.13:elite?1+threat.ramp*.26:1+threat.ramp*.30);
  e.hp=e.max=Math.round(e.hp*difficulty.hp*pressure.hp*scale);e.d=Math.round(e.d*difficulty.power*pressure.power*(shortBoss?.89:1)*(p.survivor?(boss?.77:elite?.69:.60):1));g.entities.push(e);return e;}
 // First minutes stay readable; groups and faster reinforcement build through the three bells.
 export function waveProfile(t){
@@ -1527,7 +1528,10 @@ export function step(g,dt,u={}){if(g.state!=='play'||g.pending.length)return;con
  if(!g.storyHooks&&(g.spawnIn-=dt)<=0){
   if(g.entities.some(e=>e.boss&&!e.dead))g.spawnIn=4.1;
   else{const wave=waveProfile(p.survivor&&g.loop.mode==='short'?g.t*2.28:g.t);
-   if(p.survivor&&g.t/bellTimes(g).at(-1)>.62){wave.count++;wave.period*=.94;}let active=0;for(const e of g.entities)if(!e.dead)active++;
+   if(p.survivor){
+    const f=g.t/bellTimes(g).at(-1),pressure=V.wavePressure(f,g.loop.plus);
+    wave.count+=pressure.count;wave.cap=Math.min(68,wave.cap+pressure.cap);wave.period*=pressure.period;
+   }let active=0;for(const e of g.entities)if(!e.dead)active++;
    for(let i=0;i<Math.min(wave.count,wave.cap-active);i++)spawn(g);
    g.spawnIn=wave.period;
   }
@@ -1594,7 +1598,9 @@ export function survivorRun(race,seed,mode='standard',plus=0){
  if(!Object.hasOwn(V.RACE,race))throw new Error('Unknown character');
  const g=newRun(race,V.RACE[race].w,seed,1,{mode,plus,base:{},skillTraining:{},skill:{},relic:{}}),p=g.p;
  p.survivor={w:{[p.bag[0].k]:1},s:{},relics:{},kills:0,hpMax:0};p.artsKnown=[];p.known=[];p.slots=[null,null,null];p.stats=[5,5,5,5];p.artCds={};p.gold=0;p.survivor.hpMax=p.hp=maxHP(p);
- g.merchants=[];g.packAt=34;g.spawnIn=.38;return g;
+ g.merchants=[];g.packAt=34;g.spawnIn=.38;
+ // Fewer but more valuable landmarks. Keep the nearest southern and northern chests.
+ g.boxes=g.boxes.filter((_,i)=>![3,5,7,9,11,13,16].includes(i));return g;
 }
 function addSurvivorXP(g,n){
  const p=g.p;
@@ -1613,7 +1619,10 @@ export function draft(g){
 }
 export function takeDraft(g,index){
  const o=draft(g)[index];if(!o||!Number.isInteger(index))return false;
- const p=g.p,s=p.survivor;g.pending.shift();
+ g.pending.shift();applyDraft(g,o);return true;
+}
+function applyDraft(g,o){
+ const p=g.p,s=p.survivor;
  if(o.type==='w'){
   if(!s.w[o.id])p.bag.push({k:o.id,t:1,rarity:0,autoCd:0,autoCombo:0});
   s.w[o.id]=o.rank;
@@ -1623,6 +1632,21 @@ export function takeDraft(g,index){
   const hp=maxHP(p);s.relics[o.id]=o.rank;
   s.hpMax=maxHP(p);p.hp=Math.min(s.hpMax,p.hp+s.hpMax-hp);
  }else p.gold+=5;
+ return true;
+}
+function survivorTreasure(g,o,boss){
+ const p=g.p;
+ if(boss){p.gold+=11+g.phase*4;return true;}
+ const reward=V.treasure(p,o.rare,()=>rng(g));p.gold+=reward.coins;
+ const labels=[];
+ for(const a of reward.upgrades){
+  applyDraft(g,a);
+  labels.push((a.type==='w'?WEAPONS[a.id]:a.type==='s'?SKILLS[a.id]:V.RELIC[a.id])[0]+' Lv '+a.rank);
+ }
+ g.treasureCue={rare:!!o.rare,labels,coins:reward.coins};
+ const col=o.rare?'#c6b4ff':'#f7d58a';
+ fx(g,'art-burst',o.x,o.y,o.rare?123:80,col,.78,{shape:'gate'});
+ fx(g,'text',o.x,o.y-33,0,col,1,{n:'✦ +'+reward.coins});
  return true;
 }
 function autoWeapons(g,dt){

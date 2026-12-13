@@ -6,3 +6,60 @@
 @media (pointer:coarse) and (orientation:portrait){.grid{grid-template-columns:1fr}.tile{min-height:auto}.tile small{line-height:1.25}#build>div{display:grid;grid-template-columns:repeat(3,24px)}.token{width:24px;height:23px}#vitals{bottom:105px}#move{right:0;top:28%}.raceGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-height:440px) and (orientation:landscape){.panel{padding:10px 13px}.home img{width:41px;height:41px}.home h1{font-size:2.3rem}.tile{min-height:110px}.actions{margin-top:7px}.sub{font-size:.78rem}#boss{top:54px}#build .token{width:24px;height:21px;font-size:10px}#build>div{gap:2px}.raceGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 select{font:inherit;color:#ebefe8;background:#172831;border:1px solid var(--line);border-radius:5px;padding:.35rem .35rem}label{font-size:.79rem;color:var(--muted)}
+
+/* The game frame, not the browser, turns sideways. The controls use the
+   same local coordinates in either orientation. */
+#screen-frame{
+ position:fixed;inset:0;width:100%;height:100vh;height:100dvh;container:game-screen / size;
+ --top:env(safe-area-inset-top,0px);--right:env(safe-area-inset-right,0px);
+ --bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px)
+}
+#app,#field{height:100%}
+@media(orientation:portrait){
+ .touch-mode #screen-frame{
+  width:100vh;width:100dvh;height:100vw;height:100dvw;
+  transform:translateX(100vw) rotate(90deg);transform-origin:top left;
+  --top:env(safe-area-inset-right,0px);--right:env(safe-area-inset-bottom,0px);
+  --bottom:env(safe-area-inset-left,0px);--left:env(safe-area-inset-top,0px)
+ }
+}
+#hud header{top:max(10px,var(--top));left:max(12px,var(--left));right:max(12px,var(--right))}
+#timer{font-size:clamp(26px,8cqh,46px);text-shadow:0 3px #121c24}
+.combatTop{font-size:.75rem;letter-spacing:.1em}
+.tools button{min-width:42px;min-height:40px;background:#1e3442e8;border-radius:4px}
+#build{left:max(9px,var(--left));top:max(14px,calc(var(--top) + 5px))}
+#boss{top:clamp(67px,17cqh,98px)}
+#scout{position:absolute;right:max(12px,var(--right));top:max(59px,calc(var(--top) + 53px));display:grid;justify-items:end;gap:5px;width:134px;font-size:11px}
+#balance{color:#f1d69b}.hud #balance span,#balance span{color:#c8d9df}
+#minimap,#forecast{border:1px solid #667e87;border-radius:4px;background:#162430e8}
+#minimap{width:106px;height:auto}
+#forecast{padding:4px 6px;max-width:100%;line-height:1.25;text-align:left}#forecast b{display:block;color:#dac2ef;margin-top:2px}#forecast:empty{display:none}
+#vitals{bottom:max(9px,var(--bottom));width:min(265px,42cqw);display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center;background:#162430e8;border:1px solid #6b858b;box-shadow:0 2px 8px #080f16}
+#raceMark{display:grid;place-items:center;height:34px;border:1px solid #708990;border-radius:4px;background:#253c4a;color:#eddbab;font:700 1.17rem Georgia,serif}
+#statusText{font-size:.8rem;letter-spacing:.02em}
+#vitals .hp-bar{height:13px;position:relative;border-radius:3px;background:#283645}
+#hp{background:linear-gradient(#e4aaa2,#af7779)}
+#hpReadout{position:absolute;inset:0;text-align:center;font-size:10px;line-height:12px;font-weight:750}
+#vitals .xp-bar{margin-top:4px;height:5px;border:0;background:#41525b}
+#notice{position:absolute;left:50%;bottom:calc(max(9px,var(--bottom)) + 58px);transform:translateX(-50%);text-align:center;max-width:75%;color:#e6cf9c}
+#lootCue{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(9px,var(--bottom)) + 81px);padding:7px 12px;width:max-content;max-width:77%;text-align:center;border:1px solid #a99a71;border-radius:5px;background:#242c3bf2;box-shadow:0 3px 16px #14181f;color:#eddbad;font-size:12px}
+#lootCue strong,#lootCue span{display:block}
+#menu{padding:max(10px,var(--top)) max(12px,var(--right)) max(10px,var(--bottom)) max(12px,var(--left))}
+.panel{border-radius:6px;border-top:3px solid #a2b7bd;background:linear-gradient(140deg,#263543,#161e29 82%);box-shadow:0 17px 55px #0a0f18, inset 0 0 0 5px #d4f2fb09}
+#stick{left:max(13px,var(--left));bottom:max(14px,var(--bottom));width:78px;height:78px}
+.touch-mode #move{inset:0 42% 0 0}
+.touch-mode .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.touch-mode #build>div{display:flex;grid-template-columns:none}
+@container game-screen (max-height:460px){
+ .panel{padding:10px 13px}.home img{width:41px;height:41px}.home h1{font-size:2.3rem}
+ .tile{min-height:100px}.raceGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .actions{margin-top:7px}.sub{font-size:.78rem}
+ #build .token{width:24px;height:22px;font-size:10px}#build>div{gap:2px}
+ #minimap{width:85px}#scout{width:107px}
+}
+@container game-screen (max-width:490px){
+ .raceGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #minimap{display:none}#forecast{display:none}
+ #build .token{width:21px;height:21px}
+ #build>div{gap:2px}
+}

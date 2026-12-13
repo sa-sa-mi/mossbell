@@ -1,17 +1,20 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1a2531">
-<title>宵鐘の森 | 移動だけの試遊版</title><link rel="icon" href="../mark.svg"><link rel="stylesheet" href="survivor.css?v=1">
+<title>宵鐘の森 | 移動だけの試遊版</title><link rel="icon" href="../mark.svg"><link rel="stylesheet" href="survivor.css?v=2">
 </head><body>
-<main id="app">
+<div id="screen-frame"><main id="app">
 <canvas id="field" aria-label="宵鐘の森のフィールド"></canvas>
 <section id="hud" hidden aria-label="ランの情報">
- <header><div class="bar-fill"><i id="xp"></i></div><div class="combatTop"><div><span id="label"></span><strong id="timer"></strong></div><div class="tools"><button id="speed" data-act="speed" aria-label="テスト速度">1×</button><button data-act="pause" aria-label="ポーズ">Ⅱ</button></div></div></header>
+ <header><div class="combatTop"><div><span id="label"></span><strong id="timer"></strong></div><div class="tools"><button id="speed" data-act="speed" aria-label="テスト速度">1×</button><button data-act="pause" aria-label="ポーズ">Ⅱ</button></div></div></header>
  <div id="boss" hidden><div id="bossName"></div><div class="bar-fill"><i id="bossHp"></i></div></div>
  <div id="banner" hidden role="status"></div>
+ <aside id="scout"><div id="balance"></div><canvas id="minimap" width="128" height="90" aria-label="宝箱の場所"></canvas><div id="forecast"></div></aside>
  <aside id="build" aria-label="取得した攻撃と遺物"><div id="attacks"></div><div id="relics"></div></aside>
- <div id="vitals"><div id="statusText"></div><div class="bar-fill"><i id="hp"></i></div><small id="notice"></small></div>
+ <div id="lootCue" hidden role="status" aria-atomic="true"></div>
+ <div id="vitals"><b id="raceMark"></b><div><div id="statusText"></div><div class="bar-fill hp-bar"><i id="hp"></i><span id="hpReadout"></span></div><div class="bar-fill xp-bar"><i id="playerXp"></i></div></div></div>
+ <small id="notice"></small>
 </section>
 <div id="move" hidden aria-label="左側をドラッグして移動"><div id="stick" aria-hidden="true"><i></i></div></div>
 <section id="menu" aria-label="ゲームメニュー"></section>
-</main><script type="module" src="game.mjs?v=1"></script></body></html>
+</main></div><script type="module" src="game.mjs?v=2"></script></body></html>

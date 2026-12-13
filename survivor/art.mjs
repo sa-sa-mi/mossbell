@@ -1,6 +1,6 @@
 import * as beasts from '../campaign-beasts.mjs?v=23';
 import {campaignScenery,regionalPalette,regionalExit,regionalQuest} from '../campaign-art.mjs?v=23';
-import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs';
+import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=2';
 import {activePart,weaponPose,motionFor} from '../weapon-motion.mjs?v=27';
 const TAU=Math.PI*2, Y=FLOOR_Y, ink='#1b1721';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -316,15 +316,15 @@ export function art(canvas){
    line([[-22,-8],[24,-8]],'#a97572',3);
    const g=c.createRadialGradient(30,-35,1,30,-35,18);g.addColorStop(0,'#f0b66daa');g.addColorStop(1,'#f0b66d00');ellipse(30,-35,18,18,g);ellipse(30,-34,3,5,'#f5c07e',ink,1);
   }else {
-   shape([[-17,1],[-18,-11],[-12,-15],[16,-15],[18,-10],[17,1]],o.open?'#614757':o.rare?'#47566e':'#946049',ink,2.7);
+   shape([[-17,1],[-18,-11],[-12,-15],[16,-15],[18,-10],[17,1]],o.open?'#614757':o.rare?'#544268':'#946049',ink,2.7);
    if(o.open)shape([[-15,-10],[-18,-20],[-13,-24],[14,-23],[18,-15],[15,-10]],'#4e3b47',ink,2.4);
    else{
     const relic=!!o.relic;
-    shape([[-18,-9],[-18,-17],[-12,-23],[13,-23],[19,-17],[18,-9]],relic?'#878ca3':o.rare?'#717e9e':'#c78c59',ink,2.5);
+    shape([[-18,-9],[-18,-17],[-12,-23],[13,-23],[19,-17],[18,-9]],relic?'#878ca3':o.rare?'#8c71a6':'#c78c59',ink,2.5);
     if(o.rare){
      line([[-13,-17],[-12,-9],[-11,-1]],'#b7c4cf',1.6);
      line([[13,-17],[12,-9],[11,-1]],'#b7c4cf',1.6);
-     if(!relic)glint(0,-27+Math.sin(time*2)*2.5,3.5,'#b9c5db');
+     if(!relic)glint(0,-27+Math.sin(time*2)*2.5,3.5,'#d9b9ff');
     }
     ellipse(0,-9,4,5,relic?'#eff4d2':'#f3bf76',ink,1.5);ellipse(1,-10,1,1.5,'#38252f');
     if(relic){ellipse(2,-20,28,18,'#b8e5d118');glint(0,-31+Math.sin(time*3)*3,5,'#c8f5df');glint(14,-24+Math.cos(time*2)*4,2.5,'#f7e0ae');}
