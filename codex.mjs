@@ -1,4 +1,4 @@
-import * as C from './core.mjs?v=23';
+import * as C from './core.mjs?v=26';
 import {CAMPAIGN_FIELDS} from './campaign-world.mjs?v=23';
 import {CAMPAIGN_BEASTS} from './campaign-beasts.mjs?v=23';
 
@@ -58,7 +58,7 @@ function entries(kind,slotIcon){
  }))).join('');
  const [rank,title]=enemyGroups[kind];
  const bestiary=Object.entries(C.ENEMY_GUIDE).filter(([,e])=>e.kind===rank);
- const enemy=([k,e])=>enemyEntry(k,e);
+ const enemy=([k,e])=>enemyEntry(k,e,e.plus?[badge('難易度 +'+e.plus+' から')]:[]);
  if(kind==='bosses'&&bestiary.every(([,e])=>e.bell>=1&&e.bell<=3))return bellNames.map((n,i)=>group(n,bestiary.filter(([,e])=>e.bell===i+1).map(enemy))).join('');
  return group(title,bestiary.map(enemy));
 }

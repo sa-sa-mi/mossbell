@@ -826,3 +826,21 @@ h3{color:#d8e3e3;font-size:14px}
   }
  }
 }
+
+/* Run progression */
+.upgrade-panel{display:flex;flex-direction:column;gap:8px;width:min(790px,100%);max-height:93cqh;min-height:0;padding:clamp(12px,2.5cqw,28px)}
+.upgrade-panel header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.upgrade-panel h2{margin:0;font-size:clamp(20px,3.7cqw,37px)}
+.upgrade-caption{margin:0;color:#b8cbce;font-size:clamp(10px,1.8cqw,14px);line-height:1.5}
+.upgrade-tabs{display:flex;flex-wrap:wrap;gap:4px}
+.upgrade-tabs .btn{min-height:32px;padding:5px 8px}
+.upgrade-tabs [aria-pressed=true]{border-color:#e3c88d;color:#fae5b7}
+.upgrade-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:5px;overflow:auto;overscroll-behavior:contain;min-height:0}
+.upgrade-tile{min-width:0;display:grid;gap:3px;text-align:left;align-content:start;padding:6px;background:#192631;border:1px solid #4b606d;border-radius:4px;font-size:clamp(10px,1.8cqw,14px)}
+.upgrade-tile b span{color:#e3c88d;font-size:.8em}
+.upgrade-tile small{color:#b8cbce;font-size:.9em}
+.upgrade-tile .btn{justify-self:start;min-height:30px;padding:4px 7px}
+.difficulty-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.difficulty-grid .btn{padding:6px 4px;min-height:32px}
+.locked-origin{opacity:.52;cursor:default}
+@container game-screen (max-height:330px){.upgrade-panel,.difficulty-panel{padding:10px}.upgrade-panel{gap:4px}.upgrade-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.upgrade-tile{padding:4px}.difficulty-panel h2{margin:2px 0;font-size:23px}.difficulty-panel .sub,.difficulty-panel .journal{margin:5px 0}.difficulty-panel .actions{margin-top:6px}}
