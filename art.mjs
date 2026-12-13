@@ -1,6 +1,6 @@
 import * as beasts from './campaign-beasts.mjs?v=23';
 import {campaignScenery,regionalPalette,regionalExit,regionalQuest} from './campaign-art.mjs?v=23';
-import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=28';
+import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=30';
 import {activePart,weaponPose,motionFor} from './weapon-motion.mjs?v=27';
 const TAU=Math.PI*2, Y=FLOOR_Y, ink='#1b1721';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -269,8 +269,43 @@ export function art(canvas){
   }
   c.restore();
  }
+ function artActor(o,time){
+  if(['funeral','trail'].includes(o.kind))return;
+  const z=cam.z,[x,y]=at(o.x,o.y),f=clamp(o.life/o.max,0,1);
+  c.save();
+  if(o.kind==='orbit'){
+   for(const q of o.points??[]){const [px,py]=at(q.x,q.y);const a=Math.atan2(q.y-o.y,q.x-o.x)+Math.PI*.5;const r=11*z;
+    shape([[px+Math.cos(a)*r,py+Math.sin(a)*r],[px-7*z,py-3*z],[px-3*z,py+5*z]],o.c,ink,1.4*z);}
+  }else if(o.kind==='delay'){
+   c.setLineDash([3*z,5*z]);screenRing(o.x,o.y,o.r,null,o.c+'a8',1.35);c.setLineDash([]);
+   glint(x,y-9*z,4*z+(1-f)*3*z,o.c);
+   if(o.shape==='meteor')line([[x+28*z,y-55*z],[x+8*z,y-27*z]],o.c,3*z);
+  }else if(o.kind==='beam'||o.kind==='ghost'){
+   const end=o.to??{x:o.x+Math.cos(o.a)*108,y:o.y+Math.sin(o.a)*108};const [tx,ty]=at(end.x,end.y);
+   c.setLineDash([5*z,6*z]);line([[x,y-8*z],[tx,ty-8*z]],o.c+'b0',1.4*z);c.setLineDash([]);glint(x,y-8*z,7*z,o.c);
+  }else if(o.kind==='vortex'){
+   screenRing(o.x,o.y,o.r,o.c+'20',o.c+'a0',1.8);
+   for(let j=0;j<3;j++){const a=time*5+j*TAU/3;glint(x+Math.cos(a)*o.r*z*.66,y+Math.sin(a)*o.r*z*.43,4*z,o.c);}
+  }else if(o.kind==='mine'){
+   shape([[x-14*z,y],[x,y-8*z],[x+14*z,y],[x,y+7*z]],'#354957',ink,2*z);glint(x,y-3*z,(4+Math.sin(time*6))*z,o.c);
+  }else if(o.kind==='turret'||o.kind==='hound'){
+   ellipse(x,y,14*z,6*z,'#142133a6');shape([[x-9*z,y-5*z],[x-7*z,y-21*z],[x+7*z,y-23*z],[x+10*z,y-5*z]],'#415669',ink,2.4*z);
+   glint(x,y-18*z,7*z,o.c);if(o.kind==='hound'){glint(x-8*z,y-23*z,4*z,o.c);glint(x+9*z,y-22*z,4*z,o.c);}
+  }else if(o.kind==='mirror'||o.kind==='ward'){
+   screenRing(o.x,o.y,o.r,o.c+'12',o.c+'b2',1.6);for(let j=0;j<4;j++){const a=j*TAU/4+time;glint(x+Math.cos(a)*o.r*z*.8,y+Math.sin(a)*o.r*z*.48,5*z,o.c);}
+  }else if(o.kind==='seed'){glint(x,y-38*z,7*z,o.c);}
+  c.restore();
+ }
  function furniture(o,time){
   setLocal(o);
+  if(o.kind==='heal'){
+   const up=3*Math.sin(time*3+o.x);
+   ellipse(0,1,15,5,'#1b1723a6');ellipse(0,-11+up,22,17,'#9ce6bd28');
+   shape([[-7,-24+up],[7,-24+up],[7,-19+up],[11,-14+up],[10,-4+up],[-10,-4+up],[-11,-14+up],[-7,-19+up]],'#8adbb1',ink,2.4);
+   line([[-6,-24+up],[6,-24+up]],'#f1d5a1',2.2);
+   line([[-4,-12+up],[4,-12+up]],'#eeffe7',2.5);line([[0,-16+up],[0,-8+up]],'#eeffe7',2.5);
+   c.restore();return;
+  }
   ellipse(0,3,o.kind==='shop'?40:19,o.kind==='shop'?10:7,'#1b1723a6');
   if(o.kind==='shop'){
    shape([[-33,-1],[-35,-33],[-28,-43],[30,-43],[34,-32],[31,-1]],'#6b4b51');
@@ -988,11 +1023,27 @@ export function art(canvas){
    orbit(o,time,true);
   }}
   if(g){
+   for(const o of g.arts??[])if(vis(o))artActor(o,time);
    // Keep nearby hazards legible when player fire passes through them.
    for(const hostile of [false,true])for(const s of g.shots)if(!!s.foe===hostile&&!s.dead&&vis(s))drawShot(s,time);
    for(const f of g.fx){if(f.k==='text'&&!vis(f))continue;c.save();const t=clamp(f.life/f.max,0,1);c.globalAlpha=t;const [x,y]=at(f.x,f.y);
     if(f.k==='campaign-cut')beasts.drawCampaignCast(c,null,f,{at,screenRing,zoom:cam.z,tone:f.c});
     else if(f.k==='ring')screenRing(f.x,f.y,f.r*(.60+.4*(1-t)),null,f.c,2.8);
+    else if(f.k==='art-line'){
+     const [tx,ty]=at(f.tx,f.ty),z=cam.z,pts=[[x,y-10*z],[tx,ty-10*z]];
+     line(pts,f.c+'52',(6+9*t)*z);line(pts,f.c,(2+3*t)*z);
+     for(const f of [.2,.45,.8])glint(x+(tx-x)*f,y+(ty-y)*f-10*z,4*z,'#fefcdb');
+    }else if(f.k==='art-burst'){
+     const z=cam.z,rr=f.r*(.45+.55*(1-t));
+     screenRing(f.x,f.y,rr,f.c+'17',f.c,(f.shape==='meteor'?3.5:2.2));
+     const n=f.shape==='meteor'?12:f.shape==='ward'?6:8;
+     for(let j=0;j<n;j++){const a=j*TAU/n+f.x*.01,[ex,ey]=at(f.x+Math.cos(a)*rr,f.y+Math.sin(a)*rr);
+      const l=(f.shape==='rain'?24:f.shape==='meteor'?27:13)*z*t,dx=Math.cos(a)*l,dy=Math.sin(a)*l;
+      line([[ex-dx,ey-dy-7*z],[ex,ey]],f.c,2.1*z);
+      if(j%2===0)glint(ex,ey,3.6*z,f.c);
+     }
+     if(f.shape==='meteor'&&t>.52)line([[x+22*z,y-52*z],[x,y-7*z]],'#f6d5a0',7*z*t);
+    }
     else if(f.k==='release'){
      const zz=cam.z,a=f.a,[mx,my]=at(f.x+Math.cos(a)*22,f.y+Math.sin(a)*22),py=my-SHOT_HEIGHT*zz,r=(5+5*(1-t))*zz;
      glint(mx,py,r,f.c);glint(mx,py,r*.48,'#fffae4');

@@ -1,4 +1,4 @@
-import * as C from './core.mjs?v=28';
+import * as C from './core.mjs?v=30';
 import {CAMPAIGN_FIELDS} from './campaign-world.mjs?v=23';
 import {CAMPAIGN_BEASTS} from './campaign-beasts.mjs?v=23';
 
@@ -9,6 +9,7 @@ const shortRegions={plains:'草原',cave:'洞窟',graveyard:'墓地',mountain:'�
 const sections={
  relics:{label:'遺物',note:'持っているだけで働く。エリートの宝箱から、ときどき見つかる。'},
  weapons:{label:'武器',note:'同じ武器でも装備Lv・レア度・装備効果によって性能は変わる。'},
+ skills:{label:'スキル',note:'習得した技はセット不要。自動スキルは対象や発動条件を満たしたときに発動します。'},
  armor:{label:'防具',note:'表示は装備Lv 1の性能。耐性がマイナスの属性からは、受けるダメージが増える。'},
  mobs:{label:'雑魚敵',note:'敵の攻撃と対処の手がかり。色だけでなく、動きと予兆にも注目。'},
  elites:{label:'エリート',note:'毎分現れる強敵。倒すとレア宝箱、ときどき遺物が手に入る。'},
@@ -45,9 +46,10 @@ function campaignIndex(id){
 }
 
 function entries(kind,slotIcon){
- if(kind==='relics')return group('森の遺物',Object.values(C.RELICS).map(([name,body,icon])=>item(name,glyph(icon),[],body)));
+ if(kind==='relics')return group('森の遺物',Object.entries(C.RELICS).map(([id,[name,,icon]])=>item(name,glyph(icon),[],C.relicDescription(id))));
  if(kind==='weapons')return weaponTypes.map((title,i)=>group(title,Object.entries(C.WEAPONS).filter(([,w])=>w[1]===i).map(([k,w])=>
   item(w[0],slotIcon(k),[badge('武器'),elementBadge(C.weaponElement(k)),badge('適正 '+C.STAT[w[2]]+'（'+['筋力','敏捷','知力','体力'][w[2]]+'）')],w[8])))).join('');
+ if(kind==='skills')return [0,1].map(passive=>group(passive?'パッシブ':'自動スキル',Object.entries(C.SKILLS).filter(([,q])=>q[1]===passive).map(([k,q])=>item(q[0],glyph(q[5]??(passive?'◇':'✦')),[badge(passive?'常時':q[6]??'自動'),...(passive?[]:[badge(C.skillCooldown(k)+'秒')])],C.skillDescription(k))))).join('');
  if(kind==='armor')return Object.entries(C.ARMOR_SLOTS).map(([part,title])=>group(title,Object.entries(C.ARMOR).filter(([,a])=>a[1]===part).map(([k,a])=>{
   const m=C.armorMods({k,t:1}),tags=[badge('防具 ・ '+title),...m.stats.flatMap((v,i)=>v?[badge(C.STAT[i]+' +'+v)]:[])];
   if(m.def)tags.push(badge('防御 +'+m.def));

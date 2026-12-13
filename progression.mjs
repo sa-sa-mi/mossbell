@@ -1,3 +1,4 @@
+import {AUTO_ARTS} from './auto-arts.mjs?v=30';
 // Browser-independent progression. Run snapshots freeze eligibility and upgrades.
 export const PROFILE_KEY='mossbell-roguelike-progression-v1';
 export const MIN_PLUS=-3, MAX_PLUS=9;
@@ -19,6 +20,7 @@ export const RELEASES=[
  {race:['revenant'],weapon:['tome','hexTome'],job:['root'],skill:['drawroot','redoubt']},
  {race:['spore'],weapon:['rimeStaff'],job:['storm'],skill:['arcbolt','still','prism']}
 ];
+Object.keys(AUTO_ARTS).forEach((id,i)=>RELEASES[i<6?0:1+((i-6)%9)].skill.push(id));
 const times=Object.fromEntries(['race','weapon','job','skill'].map(type=>[type,Object.fromEntries(RELEASES.flatMap((r,i)=>(r[type]||[]).map(id=>[id,i])))]));
 export const opensAt=(type,id)=>times[type]?.[id]??Infinity;
 export const allowed=(run,type,id)=>!run?.loop||opensAt(type,id)<=run.loop.clears;
@@ -74,8 +76,8 @@ export const relicPower=(p,k)=>1+.14*relicRank(p,k);
 export const skillPower=(p,k)=>1+.10*skillRank(p,k);
 export const skillRange=(p,k)=>1+.045*skillRank(p,k);
 export const relicSummary=k=>({
- reach:'射程ボーナス +3ポイント',tempo:'通常攻撃間隔をさらに短縮',tithe:'経験値ボーナス +5ポイント',anchor:'瀕死時の被ダメージ軽減 +3ポイント',salve:'回復量 +3',dewflask:'バリアの吸収量 +4',swiftroot:'瀕死時の移動速度 +3ポイント',thimble:'押し返し距離 +5',silkmote:'減速持続時間を延長',kincoin:'固有スキルの再使用待ち −1秒'
+ reach:'射程ボーナス +3ポイント',tempo:'通常攻撃間隔をさらに短縮',tithe:'経験値ボーナス +5ポイント',anchor:'瀕死時の被ダメージ軽減 +3ポイント',salve:'バリア +3',dewflask:'バリアの吸収量 +4',swiftroot:'瀕死時の移動速度 +3ポイント',thimble:'押し返し距離 +5',silkmote:'減速持続時間を延長',kincoin:'固有スキルの再使用待ち −1秒'
 }[k]||'遺物ダメージ +14%');
 export const skillSummary=k=>({
- shield:'回復 +4・盾の持続 +0.4秒',iron:'被ダメージ軽減 +3ポイント',finesse:'移動速度 +2ポイント、回避の再使用を短縮',spark:'魔法武器のダメージボーナス +3ポイント',mercy:'レベルアップ時の回復 +2',wander:'最大HP +4',ward:'固有スキルの再使用をさらに短縮',still:'静止時の再使用速度 +5ポイント',redoubt:'瀕死時の被ダメージ軽減 +3ポイント',cadence:'もう片方の再使用待ちをさらに0.2秒短縮'
+ shield:'盾の持続 +0.4秒',iron:'被ダメージ軽減 +3ポイント',finesse:'移動速度 +2ポイント、回避の再使用を短縮',spark:'魔法武器のダメージボーナス +3ポイント',mercy:'レベルアップ時の加速が +0.4秒',wander:'最大HP +4',ward:'固有スキルの再使用をさらに短縮',still:'静止時の再使用速度 +5ポイント',redoubt:'瀕死時の被ダメージ軽減 +3ポイント',cadence:'もう片方の再使用待ちをさらに0.2秒短縮'
 }[k]||'技の攻撃力など +10%・範囲や射程 +4.5%');

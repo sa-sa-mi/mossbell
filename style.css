@@ -939,3 +939,15 @@ h3{color:#d8e3e3;font-size:14px}
 }
 
 .run-mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.run-mode-caption{font-size:.82em;margin:5px 0 8px;color:var(--muted)}
+
+/* No action buttons for passive/autocast abilities. Keep the phone attack target in place. */
+html.touch-mode:not(.story-mode) .touch-actions :is([data-touch=q],[data-touch=e],[data-touch=race],[data-touch=interact]),
+html:not(.story-mode) .story-only{display:none}
+#autoArts:not([hidden]){position:absolute;left:calc(var(--safe-left) + 14px);top:calc(var(--safe-top) + 54px);display:grid;gap:4px;max-width:min(175px,24vw);pointer-events:none}
+.auto-chip{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:5px;background:#192634eb;border:1px solid #465e6f;border-radius:4px;padding:3px 5px;color:#e6eeda;font-size:10px}
+.auto-chip b{color:#dbca8b;text-align:center}.auto-chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.auto-chip small{font-size:9px;color:#d3cb9c}.auto-chip.cool small{color:#aac0ca}
+.auto-summary{font-size:12px;color:#decc9b;margin-bottom:4px}
+.auto-journal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.auto-tile{border:1px solid #475c6a;border-radius:6px;background:#22323f;padding:6px;line-height:1.2}
+.auto-tile b{display:block;font-size:13px}.auto-tile small{font-size:10px;color:#dbca8b}.auto-tile p{margin:3px 0 0;font-size:11px;color:#d5e3e5}
+@container game-screen (max-height:360px){#autoArts:not([hidden]){top:calc(var(--safe-top) + 42px);gap:2px;max-width:112px}.auto-chip{padding:2px 3px;gap:2px;font-size:9px}.auto-chip small{font-size:8px}}
