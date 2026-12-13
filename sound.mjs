@@ -132,14 +132,14 @@ export function cueSamples(kind,hz=24000,variant=0){
 }
 
 export function createSoundEngine(){
- let ctx,mix,muted=false,opening=false,variation=0,lastMusic=null;
+ let ctx,mix,muted=false,opening=false,variation=0,lastMusic=null,level=1;
  const buffers=new Map(),voices=new Map();
  function ready(){
   if(muted)return;
   try{
    if(!ctx){
     const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)return;
-    ctx=new Audio();mix=ctx.createGain();mix.gain.value=.60;
+    ctx=new Audio();mix=ctx.createGain();mix.gain.value=.60*level;
     const limiter=ctx.createDynamicsCompressor();
     limiter.threshold.value=-12;limiter.knee.value=11;limiter.ratio.value=4;limiter.attack.value=.004;limiter.release.value=.105;
     mix.connect(limiter);limiter.connect(ctx.destination);
@@ -153,8 +153,12 @@ export function createSoundEngine(){
  function stop(source){try{source?.stop();}catch{}}
  function mute(value){
   muted=!!value;if(!ctx||!mix)return;
-  mix.gain.setValueAtTime(muted?0:.60,ctx.currentTime);
+  mix.gain.setValueAtTime(muted?0:.60*level,ctx.currentTime);
   if(muted){for(const v of voices.keys())stop(v);voices.clear();lastMusic=null;}
+ }
+ function volume(value){
+  level=Math.max(0,Math.min(1,Number(value)||0));
+  if(ctx&&mix)mix.gain.setValueAtTime(muted?0:.60*level,ctx.currentTime);
  }
  function play(input,weight=1){
   if(muted||!ctx||!mix||ctx.state!=='running')return false;
@@ -175,5 +179,5 @@ export function createSoundEngine(){
   source.onended=()=>{voices.delete(source);if(lastMusic===source)lastMusic=null;source.disconnect();gain.disconnect();};
   source.start();return true;
  }
- return {ready,mute,play};
+ return {ready,mute,volume,play};
 }

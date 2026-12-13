@@ -64,7 +64,7 @@ export const relicPower=(p,k)=>1+.14*relicRank(p,k);
 export const skillPower=(p,k)=>1+.10*skillRank(p,k);
 export const skillRange=(p,k)=>1+.045*skillRank(p,k);
 export const relicSummary=k=>({
- reach:'射程ボーナス +3ポイント',tempo:'通常攻撃間隔をさらに短縮',tithe:'経験値ボーナス +5ポイント',anchor:'瀕死時の被ダメージ軽減 +3ポイント',salve:'回復量 +3',dewflask:'薬湯の追加回復 +4',swiftroot:'瀕死時の移動速度 +3ポイント',thimble:'押し返し距離 +5',silkmote:'減速持続時間を延長',kincoin:'固有スキルの再使用待ち −1秒'
+ reach:'射程ボーナス +3ポイント',tempo:'通常攻撃間隔をさらに短縮',tithe:'経験値ボーナス +5ポイント',anchor:'瀕死時の被ダメージ軽減 +3ポイント',salve:'回復量 +3',dewflask:'バリアの吸収量 +4',swiftroot:'瀕死時の移動速度 +3ポイント',thimble:'押し返し距離 +5',silkmote:'減速持続時間を延長',kincoin:'固有スキルの再使用待ち −1秒'
 }[k]||'遺物ダメージ +14%');
 export const skillSummary=k=>({
  shield:'回復 +4・盾の持続 +0.4秒',iron:'被ダメージ軽減 +3ポイント',finesse:'移動速度 +2ポイント、回避の再使用を短縮',spark:'魔法武器のダメージボーナス +3ポイント',mercy:'レベルアップ時の回復 +2',wander:'最大HP +4',ward:'固有スキルの再使用をさらに短縮',still:'静止時の再使用速度 +5ポイント',redoubt:'瀕死時の被ダメージ軽減 +3ポイント',cadence:'もう片方の再使用待ちをさらに0.2秒短縮'

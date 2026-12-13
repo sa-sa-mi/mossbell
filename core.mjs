@@ -1,4 +1,4 @@
-import * as P from './progression.mjs?v=27';
+import * as P from './progression.mjs?v=28';
 import {motionFor,weaponPose,contactWindows} from './weapon-motion.mjs?v=27';
 import {CAMPAIGN_BEASTS,CAMPAIGN_BEAST_BY_ID,campaignWindup,campaignAreaHits} from './campaign-beasts.mjs?v=23';
 export const RACES={
@@ -110,7 +110,7 @@ export const SKILLS={
  iron:['岩肌',1,0,'受けるダメージを18%軽減。'],
  finesse:['軽やかな足',1,0,'移動速度上昇。回避を早く再使用できる。'],
  spark:['術の余熱',1,0,'魔法武器のダメージが18%上がる。'],
- mercy:['消えない灯',1,0,'レベルアップ時の回復量が増える。'],
+ mercy:['消えない灯',1,0,'レベルアップ時に体力を11回復する。'],
  wander:['旅人の備え',1,0,'最大HPが12増える。'],
  surge:['残り火',0,8,'前方に術火を放つ。'],
  pulse:['足止めの刻印',0,10,'向いた先に刻印を置き、少し後で根が襲う。'],
@@ -216,7 +216,7 @@ export const RELICS={
  silkmote:['銀糸の繭','ボスかエリートに攻撃を当てると、6秒に一度、その敵の動きが短時間鈍る。','♧'],
  kincoin:['縁を結ぶ古銭','種族の固有スキルが発動すると、通常回避の再使用を1回回復。','◎'],
  swiftroot:['軽根の靴紐','HPが半分以下のとき、通常の移動が12%速くなる。','⇢'],
- dewflask:['朝露の瓶','薬湯を飲むと、追加でHPを18回復する。','♢'],
+ dewflask:['朝露の瓶','区間ごとに一度、HPが半分以下になったとき、被ダメージを18吸収するバリアを張る。','♢'],
  bloom:['弾け種','通常敵を倒すとその足元に種を落とす。遅れて小さく爆ぜる。再発動まで5秒。','❖']
 
 };
@@ -420,7 +420,7 @@ export function newRun(race,item,seed,pace=1,loop=null){
  return g;
 }
 export function note(g,s){g.feed.unshift({s,life:3.5});g.feed=g.feed.slice(0,4);}
-export function addXP(g,n){const p=g.p;p.xp+=n*P.modifiers(g.loop?.plus).xp*(relic(p,'tithe')?1.35+.05*P.relicRank(p,'tithe'):1)*(1+armorBonuses(p).xp);while(p.xp>=xpNeed(p.lv)){p.xp-=xpNeed(p.lv);p.lv++;p.points+=3;p.hp=Math.min(maxHP(p),p.hp+(p.slots[2]==='mercy'?11+2*P.skillRank(p,'mercy'):3));g.levelCue=2.4;fx(g,'ring',p.x,p.y,98,'#f7dea1',.57);note(g,'LV '+p.lv+'  ·  ステータスポイント +3');if(p.job&&[17,22,27,32,39,46,53].includes(p.lv))g.pending.push({kind:'skill'});}}
+export function addXP(g,n){const p=g.p;p.xp+=n*P.modifiers(g.loop?.plus).xp*(relic(p,'tithe')?1.35+.05*P.relicRank(p,'tithe'):1)*(1+armorBonuses(p).xp);while(p.xp>=xpNeed(p.lv)){p.xp-=xpNeed(p.lv);p.lv++;p.points+=3;p.hp=Math.min(maxHP(p),p.hp+(p.slots[2]==='mercy'?11+2*P.skillRank(p,'mercy'):g.storyHooks?3:0));g.levelCue=2.4;fx(g,'ring',p.x,p.y,98,'#f7dea1',.57);note(g,'LV '+p.lv+'  ·  ステータスポイント +3');if(p.job&&[17,22,27,32,39,46,53].includes(p.lv))g.pending.push({kind:'skill'});}}
 export function spend(g,i){const p=g.p;if(!Number.isInteger(i)||i<0||i>3||p.points<1)return false;let h=maxHP(p);p.stats[i]++;p.points--;p.hp=Math.max(1,Math.min(maxHP(p),p.hp+maxHP(p)-h));return true;}
 export function options(g){const m=g.pending[0];if(!m)return [];if(m.options)return m.options;
  if(m.kind==='job'){const p=g.p,cat=WEAPONS[weapon(p).k][1],rank=[0,1,2,3].sort((a,b)=>effective(p,b)-effective(p,a));
@@ -437,7 +437,7 @@ export function rerollJob(g){if(!canRerollJob(g))return false;const m=g.pending[
 export function choose(g,k){const m=g.pending[0];if(!options(g).includes(k))return false;g.pending.shift();const p=g.p;if(m.kind==='job'){p.job=k;const s=JOBS[k][3][0];if(!p.known.includes(s))p.known.push(s);
  if(p.slots[0]!==s)p.slots[1]=p.slots[0];
  p.slots[0]=s;g.pending.unshift({kind:'skill'});note(g,JOBS[k][0]+' に転職');}
- else if(k==='vigor'){p.gold+=13;p.hp=Math.min(maxHP(p),p.hp+32);}
+ else if(k==='vigor'){p.gold+=13;if(g.storyHooks)p.hp=Math.min(maxHP(p),p.hp+32);}
  else if(m.kind==='relic'){p.relics.push(k);note(g,RELICS[k][0]+' を獲得');}
  else{p.known.push(k);if(!SKILLS[k][1]){const i=p.slots.slice(0,2).indexOf(null);if(i>=0)p.slots[i]=k;}}
  if(!g.pending.length&&g.saveDue){g.saveDue=false;snapshot(g);}return true;}
@@ -462,9 +462,14 @@ export function market(g,i){
  const first=i%2===0&&favored?variants.indexOf(favored):(i+n+(g.seed>>>0))%variants.length;
  const k=variants[(first+turn)%variants.length];
  if(k)stock.push({k,t:n+2,id:n+'-element'+suffix,c:23+11*n,element:weaponElement(k)});
- stock.push({k:'heal',id:n+'-h',c:16+n*5});return stock.filter(w=>!m.sold[w.id]);
+ return stock.filter(w=>!m.sold[w.id]);
 }
-export function buy(g,i,id){const p=g.p,m=g.merchants[i],w=market(g,i).find(q=>q.id===id);if(!m||dist(p,m)>85||!w||p.gold<w.c||(w.k!=='heal'&&p.bag.length>=24)||(w.k==='heal'&&p.hp>=maxHP(p)))return false;p.gold-=w.c;m.sold[id]=true;if(w.k==='heal')p.hp=Math.min(maxHP(p),p.hp+42+(relic(p,'dewflask')?18+4*P.relicRank(p,'dewflask'):0));else p.bag.push({k:w.k,t:w.t,rarity:1,unseen:true,affix:pick(g,keys(AFFIX))});return true;}
+export function buy(g,i,id){
+ const p=g.p,m=g.merchants[i],w=market(g,i).find(q=>q.id===id);
+ if(!m||dist(p,m)>85||!w||p.gold<w.c||p.bag.length>=24)return false;
+ p.gold-=w.c;m.sold[id]=true;
+ p.bag.push({k:w.k,t:w.t,rarity:1,unseen:true,affix:pick(g,keys(AFFIX))});return true;
+}
 export function nearest(g){return [...g.boxes,...g.drops,...g.merchants].filter(x=>!x.open&&dist(g.p,x)<85).sort((a,b)=>dist(g.p,a)-dist(g.p,b))[0];}
 export function loot(g,o,boss=false){if(!o||o.open||o.kind!=='chest'||(!boss&&dist(g.p,o)>85))return false;
  const p=g.p;o.open=true;
@@ -855,9 +860,14 @@ export function attack(g,a,echo=false){
 function incoming(g,d,element='neutral'){const p=g.p;if(g.state!=='play'||g.storyHooks?.protected(g))return;if(p.iv>0){if(p.job==='mend'&&p.roll>0&&p.shift>.3){p.hp=Math.min(maxHP(p),p.hp+7);p.shift=0;}if(p.job==='tide'&&p.roll>0&&(p.jobCd||0)<=0){p.jobCd=9;p.jobWard=maxHP(p)*.08;}return;}p.iv=.49;const resistance=playerResists(p)[element]||0;
  const stance=p.race==='stone'?(p.raceSurge>0?.65:p.raceStance>=.7?.82:1):1;
  const paid=Math.max(3,(d-def(p))*(1-resistance)*stance*(p.shield?.49:1)*(p.slots[2]==='iron'?.82-.03*P.skillRank(p,'iron'):1)*(WEAPONS[weapon(p).k][1]===0?(p.brace>0?.60:.76):1)*(p.job==='guard'&&p.swing>0?.72:1)*(relic(p,'anchor')&&p.hp<maxHP(p)*.5?.85-.03*P.relicRank(p,'anchor'):1)*(p.slots[2]==='redoubt'&&p.hp<=maxHP(p)*.5?.82-.03*P.skillRank(p,'redoubt'):1));
- const absorb=Math.min(p.jobWard||0,paid);p.jobWard=(p.jobWard||0)-absorb;p.hp-=paid-absorb;fx(g,'ring',p.x,p.y,45,element==='neutral'?'#ff6961':elementColor(element));
+ const jobAbsorb=Math.min(p.jobWard||0,paid),dewAbsorb=Math.min(p.dewWard||0,paid-jobAbsorb),absorb=jobAbsorb+dewAbsorb;
+ p.jobWard=(p.jobWard||0)-jobAbsorb;p.dewWard=(p.dewWard||0)-dewAbsorb;p.hp-=paid-absorb;fx(g,'ring',p.x,p.y,45,element==='neutral'?'#ff6961':elementColor(element));
  fx(g,'text',p.x,p.y-26,0,elementColor(element),.58,{n:'−'+Math.round(paid-absorb),element});
  if(p.hp<=0){p.hp=0;g.state='dead';return;}
+ if(!g.storyHooks&&paid>absorb&&p.hp<=maxHP(p)*.5&&relic(p,'dewflask')&&!p.dewUsed){
+  p.dewUsed=true;p.dewWard=18+4*P.relicRank(p,'dewflask');
+  fx(g,'ring',p.x,p.y,57,'#b2e0e1',.42);
+ }
  if(paid>absorb&&relic(p,'thimble')&&!(p.thimbleCD>0)){
   p.thimbleCD=7;
   for(const e of g.entities){const distance=dist(e,p);if(e.dead||e.boss||distance>93+e.r)continue;
@@ -950,7 +960,7 @@ function director(g){if(g.arena)return;
 }
 function limitArena(g,p,r=0){if(!g.arena)return;const d=dist(p,g.arena),m=g.arena.r-r;if(d>m){p.x=g.arena.x+(p.x-g.arena.x)*m/d;p.y=g.arena.y+(p.y-g.arena.y)*m/d;}}
 export function encounter(g){if(g.phase>=3||g.entities.some(e=>e.boss&&!e.dead)||g.t+1e-6<BELL_TIMES[g.phase])return null;const p=g.p,r=g.phase===0?320:345;g.arena={x:clamp(p.x,r+22,WORLD.w-r-22),y:clamp(p.y,r+22,WORLD.h-r-22),r};limitArena(g,p,p.r);const e=spawn(g,bossFor(g));limitArena(g,e,e.r);for(const x of g.entities)if(!x.boss)x.dead=true;g.shots=[];g.hazards=[];g.sentry=null;note(g,'鐘が鳴った  ·  '+e.name);if(e.k==='stag')note(g,'番犬は遠くからの攻撃に強い。突進の直後が隙。');fx(g,'ring',g.p.x,g.p.y,223,'#efa369',.75);return e;}
-function finish(g,e){g.bossCleared={name:e.name,bell:e.phase+1};g.p.echoStrike=null;g.sentry=null;g.phase=e.phase+1;g.arena=null;g.traps=[];for(const other of g.entities)if(other!==e)other.dead=true;for(const s of g.shots)s.dead=true;g.hazards=[];g.p.hp=Math.min(maxHP(g.p),g.p.hp+Math.round(maxHP(g.p)*.28));g.p.gold+=9+4*g.phase;fx(g,'ring',e.x,e.y,183,'#ffd79a',.7);loot(g,{x:e.x,y:e.y,kind:'chest'},true);
+function finish(g,e){g.bossCleared={name:e.name,bell:e.phase+1};g.p.echoStrike=null;g.sentry=null;g.phase=e.phase+1;g.arena=null;g.traps=[];for(const other of g.entities)if(other!==e)other.dead=true;for(const s of g.shots)s.dead=true;g.hazards=[];if(g.phase<3){g.p.hp=maxHP(g.p);g.p.dewUsed=false;g.p.dewWard=0;}g.p.gold+=9+4*g.phase;fx(g,'ring',e.x,e.y,183,'#ffd79a',.7);loot(g,{x:e.x,y:e.y,kind:'chest'},true);
  if(g.phase>=3){g.pending=[];g.state='won';return;}if(g.phase===1)g.pending.unshift({kind:'job'});else g.pending.push({kind:'skill'});g.saveDue=true;}
 function summoning(g,e,count){
  const alive=g.entities.filter(x=>x.summoned===e.id&&!x.dead).length;

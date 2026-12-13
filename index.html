@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="ja">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#181722"><meta name="description" content="種族・武器・能力を組み替えて、三つの鐘を越える見下ろしアクションRPG。"><meta name="robots" content="noindex, nofollow">
-<title>宵鐘の森 | MOSSBELL</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=27.1"><link rel="stylesheet" href="story-map.css?v=24"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#181722"><meta name="description" content="種族・武器・能力を組み替えて、三つの鐘を越える見下ろしアクションRPG。"><meta name="robots" content="noindex, nofollow">
+<title>宵鐘の森 | MOSSBELL</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=28"><link rel="stylesheet" href="story-map.css?v=24"></head>
 <body>
 <div id="screen-frame"><main id="app" aria-label="宵鐘の森">
 <canvas id="field" aria-label="森のフィールド"></canvas>
 <div id="shade" aria-hidden="true"></div>
 <section id="hud" hidden>
+ <button type="button" id="speedToggle" class="speed-toggle" aria-label="テスト用の2倍速に切り替え" aria-pressed="false">1×</button>
  <div class="clockbox"><div id="phaseLabel" class="smallcap">第一の鐘まで</div><div id="clock">05:00</div><div id="storyFieldName" hidden></div><div class="clock-pips"><i></i><i></i><i></i></div><div id="bossHud" hidden><span id="bossName"></span><div class="bar boss"><i id="bossFill"></i></div></div></div>
  <div class="hudright"><button id="pause" title="旅人の手帳" aria-label="メニューを開く" class="pausebtn"><span aria-hidden="true">Ⅱ</span><small id="pauseCue" aria-hidden="true" hidden></small></button><div class="coin"><b>✦</b> <span id="gold"></span></div><div id="storyCapacity" class="story-capacity" hidden>素材 <b></b></div><div class="points" id="points"></div><canvas id="map" width="144" height="105" aria-label="地図"></canvas><button class="story-map-btn" id="storyMapBtn" aria-label="地図を開く" hidden>地図</button><div id="bossForecast" hidden></div></div>
  <div id="levelToast" aria-hidden="true"></div><div id="relicStrip" class="relic-strip"></div><div id="waveTag" class="wave-tag" hidden></div><div id="bossArenaNote" class="boss-arena-note" hidden>鐘の結界内で戦う</div><div id="feed" aria-live="off"></div>
@@ -24,7 +25,7 @@
   <button type="button" data-touch="e" aria-label="スキル2"><b>Ⅱ</b><small>技</small></button>
   <button type="button" data-touch="race" aria-label="種族の固有スキル"><b>◇</b><small>固有</small></button>
   <button type="button" data-touch="roll" aria-label="回避">回避</button>
-  <button type="button" data-touch="interact" aria-label="調べる" hidden>調べる</button>
+  <button type="button" data-touch="interact" aria-label="調べる" disabled>調べる</button>
   <button type="button" data-touch="fire" class="touch-hit" aria-label="攻撃"><b>⚔</b><small>攻撃</small></button>
  </div>
 </div>
@@ -32,6 +33,6 @@
 <section id="overlay" aria-label="ゲームメニュー"></section>
 <div id="announcement" class="sr-only" aria-live="polite"></div>
 </main></div>
-<script type="module" src="game.mjs?v=27"></script>
+<script type="module" src="game.mjs?v=28"></script>
 </body>
 </html>

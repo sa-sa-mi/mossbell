@@ -1,4 +1,4 @@
-import * as C from './core.mjs?v=26';
+import * as C from './core.mjs?v=28';
 import {CAMPAIGN_FIELDS} from './campaign-world.mjs?v=23';
 import {CAMPAIGN_BEASTS} from './campaign-beasts.mjs?v=23';
 

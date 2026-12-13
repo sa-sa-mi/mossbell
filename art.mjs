@@ -1,6 +1,6 @@
 import * as beasts from './campaign-beasts.mjs?v=23';
 import {campaignScenery,regionalPalette,regionalExit,regionalQuest} from './campaign-art.mjs?v=23';
-import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=27';
+import {ENEMY_GUIDE,WORLD,RACES,WEAPONS,weapon,dist,FLOOR_Y,enemyScale,enemyBeat,enemyBob,ELEMENTS,weaponModel,weaponElement,bodyAim,SHOT_HEIGHT} from './core.mjs?v=28';
 import {activePart,weaponPose,motionFor} from './weapon-motion.mjs?v=27';
 const TAU=Math.PI*2, Y=FLOOR_Y, ink='#1b1721';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -320,7 +320,7 @@ export function art(canvas){
   const job=p.job||'none',[cloth,trim,accent]=dress[job]||dress.none;
   ellipse(0,2,19,6,'#10111d93');
   if(p.shield>0){ellipse(0,-14,27,29,'#ebc67b16','#ebc67bb0',1.9);glint(-18,-12,3,'#eecb92');}
-  if(p.jobWard>0){ellipse(0,-16,27,28,'#83e2e818','#a6e2de',1.7);ellipse(-15,-29,3.2,2.3,'#c9edf0');}
+  if(p.jobWard>0||p.dewWard>0){ellipse(0,-16,27,28,'#83e2e818','#a6e2de',1.7);ellipse(-15,-29,3.2,2.3,'#c9edf0');}
   if(p.raceSurge>0&&(p.race==='human'||p.race==='revenant')){
    const tint=p.race==='human'?'#f5d99b':'#d1addb';
    for(let i=0;i<3;i++){const q=time*4+i*TAU/3;glint(Math.cos(q)*23,Math.sin(q)*8-7-i*5,2.5,tint);}
