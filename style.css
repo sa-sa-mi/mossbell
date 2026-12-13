@@ -846,3 +846,8 @@ h3{color:#d8e3e3;font-size:14px}
 @container game-screen (max-height:330px){.upgrade-panel,.difficulty-panel{padding:10px}.upgrade-panel{gap:4px}.upgrade-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.upgrade-tile{padding:4px}.difficulty-panel h2{margin:2px 0;font-size:23px}.difficulty-panel .sub,.difficulty-panel .journal{margin:5px 0}.difficulty-panel .actions{margin-top:6px}}
 
 @container game-screen (max-height:330px){.upgrade-panel{max-height:calc(100cqh - 36px)}}
+
+/* Disable double-tap zoom on all game UI, including nested scroll panels.
+   Keep native scrolling and zoom where the UI already allows them. The
+   zero-specificity selector leaves touch-action:none on combat controls. */
+:where(html, body, #screen-frame, #app, #app *) { touch-action: manipulation; }
