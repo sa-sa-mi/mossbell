@@ -1,8 +1,8 @@
 import {OPTIONS_KEY,UI_SIZES,options as normalizeOptions,frameBudget,nearbyTap} from './mobile-options.mjs?v=28';
-import * as P from './progression.mjs?v=30';
-import * as C from './core.mjs?v=30';
-import {art} from './art.mjs?v=30';
-import {codexPanel,CODEX_REGIONS} from './codex.mjs?v=30';
+import * as P from './progression.mjs?v=31';
+import * as C from './core.mjs?v=31';
+import {art} from './art.mjs?v=31';
+import {codexPanel,CODEX_REGIONS} from './codex.mjs?v=31';
 import {createSoundEngine} from './sound.mjs?v=28';
 import * as S from './story.mjs?v=23';
 import * as E from './story-economy.mjs?v=23';
@@ -48,15 +48,16 @@ const unlockTables={race:C.RACES,weapon:C.WEAPONS,job:C.JOBS,skill:C.SKILLS};
 const unlockNames=batch=>batch?Object.entries(batch).flatMap(([type,ids])=>ids.map(id=>unlockTables[type][id]?.[0])).filter(Boolean).map(safe).join('、'):'';
 function upgradeScreen(){
  const state=readProfile();
- const tabs=[['base','ステータス'],['skill','スキル'],['relic','遺物'],['path','解放一覧']].map(([id,label])=>'<button type="button" class="btn quiet" data-act="uptab" data-v="'+id+'" aria-pressed="'+(upTab===id)+'">'+label+'</button>').join('');
+ const tabs=[['base','ステータス'],['skillTraining','全体スキル'],['skill','個別スキル'],['relic','遺物'],['path','解放一覧']].map(([id,label])=>'<button type="button" class="btn quiet" data-act="uptab" data-v="'+id+'" aria-pressed="'+(upTab===id)+'">'+label+'</button>').join('');
  const list=upTab==='path'?P.RELEASES.map((batch,i)=>'<article class="upgrade-tile"><b>'+(i?'通算 '+i+' クリア':'最初から')+' · '+(i<=state.clears?'解放済み':'未解放')+'</b><small>'+unlockNames(batch)+'</small></article>').join(''):
- Object.entries(upTab==='base'?P.TRAINING:upTab==='skill'?C.SKILLS:C.RELICS).map(([id,row])=>{
+ Object.entries(upTab==='base'?P.TRAINING:upTab==='skillTraining'?P.SKILL_TRAINING:upTab==='skill'?C.SKILLS:C.RELICS).map(([id,row])=>{
   const {level,cap,cost}=P.quote(state,upTab,id);
   const locked=upTab==='skill'&&state.clears<P.opensAt('skill',id);
-  const summary=upTab==='base'?row[1]:upTab==='skill'?P.skillSummary(id):P.relicSummary(id);
-  return '<article class="upgrade-tile"><b>'+safe(row[0])+' <span>Lv '+level+'/'+cap+'</span></b><small>'+safe(summary)+' / 段階</small><button type="button" class="btn mini '+(locked?'quiet':'')+'" data-act="upgrade" data-v="'+id+'" '+(locked||level>=cap||state.silver<cost?'disabled':'')+'>'+(locked?'解放：'+P.opensAt('skill',id)+'クリア':level>=cap?'最大':'強化　銀貨 '+cost)+'</button></article>';
+  const summary=upTab==='base'||upTab==='skillTraining'?row[1]:upTab==='skill'?P.skillSummary(id):P.relicSummary(id);
+  const current=upTab==='skillTraining'?'<small>現在 '+(id==='power'?'+'+level*6:'−'+level*4)+'%</small>':'';
+  return '<article class="upgrade-tile"><b>'+safe(row[0])+' <span>Lv '+level+'/'+cap+'</span></b><small>'+safe(summary)+' / 段階</small>'+current+'<button type="button" class="btn mini '+(locked?'quiet':'')+'" data-act="upgrade" data-v="'+id+'" '+(locked||level>=cap||state.silver<cost?'disabled':'')+'>'+(locked?'解放：'+P.opensAt('skill',id)+'クリア':level>=cap?'最大':'強化　銀貨 '+cost)+'</button></article>';
  }).join('');
- return '<div class="panel upgrade-panel"><header><div><div class="eyebrow">LEGACY</div><h2>恒久強化</h2></div>'+button('タイトルへ','home','','quiet')+'</header><p class="upgrade-caption">持ち帰った銀貨 <b>'+state.silver+'</b>　・　通算クリア <b>'+state.clears+'</b><br>強化は次の新しいランから有効。遺物・スキルはラン中に入手して初めて効果を発揮します。</p><nav class="upgrade-tabs" aria-label="恒久強化の分類">'+tabs+'</nav><div class="upgrade-grid" data-scroll="legacy-'+upTab+'">'+list+'</div></div>';
+ return '<div class="panel upgrade-panel"><header><div><div class="eyebrow">LEGACY</div><h2>恒久強化</h2></div>'+button('タイトルへ','home','','quiet')+'</header><p class="upgrade-caption">持ち帰った銀貨 <b>'+state.silver+'</b>　・　通算クリア <b>'+state.clears+'</b><br>強化は次の新しいランから有効。遺物・スキルはラン中に入手して初めて効果を発揮します。'+(upTab==='skillTraining'?'<br>通常攻撃・遺物・種族の固有技は対象外。個別スキル強化とは重複します。':'')+'</p><nav class="upgrade-tabs" aria-label="恒久強化の分類">'+tabs+'</nav><div class="upgrade-grid" data-scroll="legacy-'+upTab+'">'+list+'</div></div>';
 }
 function difficultyScreen(){
  const state=readProfile(),opts=Array.from({length:P.MAX_PLUS-P.MIN_PLUS+1},(_,j)=>{
@@ -65,7 +66,7 @@ function difficultyScreen(){
  }).join('');
  const modes=Object.entries(P.MODE).map(([id,m])=>'<button type="button" data-act="setmode" data-v="'+id+'" class="btn '+(id===selectedMode?'primary':'quiet')+'" aria-pressed="'+(id===selectedMode)+'">'+m.label+'ラン</button>').join('');
  const {hp,power,xp}=P.modifiers(loopLevel),m=P.MODE[selectedMode];
- const detail='敵HP '+Math.round(hp*100)+'% · 敵の攻撃力 '+Math.round(power*100)+'% · 取得XP '+Math.round(xp*m.xp*100)+'%<br><b>銀貨の持ち帰り '+Math.round(P.silverRate(loopLevel)*100)+'%</b> · クリア報酬 +'+P.clearBonus(loopLevel,selectedMode)+'枚';
+ const detail='敵HP補正 '+Math.round(hp*100)+'% · 敵の攻撃力 '+Math.round(power*100)+'% · 取得XP '+Math.round(xp*m.xp*100)+'%<br><b>銀貨の持ち帰り '+Math.round(P.silverRate(loopLevel)*100)+'%</b> · クリア報酬 +'+P.clearBonus(loopLevel,selectedMode)+'枚';
  return panel('NEW RUN','ランを設定','マイナス難易度は最初から選べます。次の難易度は、通常以上の解放済み最高難易度をクリアすると解放。','<div class="run-mode-grid" role="group" aria-label="ランの長さ">'+modes+'</div><p class="run-mode-caption">'+m.bells.map(t=>t/60+'分').join('・')+'にボス。どちらのランも通算クリアにカウントされます。</p><div class="difficulty-grid" role="group" aria-label="難易度">'+opts+'</div><p class="journal">'+detail+'</p>',button('種族を選ぶ','chooseorigin','','primary')+button('戻る','home','','quiet'),'difficulty-panel');
 }
 function savedCheckpoint(){
@@ -242,7 +243,7 @@ function arsenalPanel(){
 function guidePanel(){
  const topics=[
   ['01','移動・攻撃・回避','PCは <b>WASD／矢印</b> で移動、マウスで狙い、<b>左クリック</b>で攻撃、<b>Space</b>で回避。スマホは横持ちで、左下をドラッグ。右下の<b>攻撃</b>をタップすると近い敵を自動で狙う。長押しで連続攻撃。近接なら敵に近づいてから。遠距離では<b>白い芯と尾を引く弾が自分の攻撃</b>、<b>赤い輪の弾が敵の攻撃</b>。'],
-  ['02','触れるだけで宝箱・店を開く','小地図の<b>◇が宝箱</b>、<b>△が行商人</b>。宝箱は触れるだけで中身を入手。行商人に触れると店が開き、一度離れるまで再び開かない。敵がまれに落とす緑の回復薬も触れて拾う。HP満タンなら地面に残る。'],
+  ['02','触れるだけで宝箱・店を開く','小地図の<b>◇が宝箱</b>、<b>△が行商人</b>。宝箱は触れるだけで中身を入手。行商人に触れると店が開き、一度離れるまで再び開かない。敵が約1%で落とす緑の回復薬も触れて拾う。HP満タンなら地面に残る。'],
   ['03','レベルアップしたらステータスポイントを振る','敵を倒すと経験値が直接入り、1レベルにつき<b>ステータスポイント（SP）が3点</b>たまる。<b>Esc</b>（スマホは右上の<b>Ⅱ</b>）で手帳を開き、<b>「装備・ステータス」→ ステータスの＋1／＋3</b>。未使用のSPがあると手帳アイコンが金色に光る。新しい装備もアイコンと手荷物の「NEW」で確認できる。振らずに貯めてもいい。迷ったら、武器の<b>適正</b>に振るか、倒されやすければVITに。<br><b>STR 筋力</b>：大剣など。<b>AGI 敏捷</b>：弓・双剣などと移動。<b>INT 知力</b>：杖など。<b>VIT 体力</b>：最大HPと防御。適正は装備条件ではなく、その武器の威力が伸びる能力。'],
   ['04','スキルは取った瞬間から発動','攻撃と回避は手動。<b>取得したスキルはセット不要</b>で、敵が近づくなど条件を満たすと自動発動する。種族の固有技も別枠で自動。合計6個まで習得でき、取得状況は手帳の「スキル」で確認できる。'],
   ['04+','通常攻撃を変える武器の型','最初のボスを倒すと「武器の型」をひとつ選べる。回避地点からの残像、踏み罠、周回刃など、武器を持ち替えても型は残る。'],
@@ -305,7 +306,7 @@ function drawMenu(focus=false){
   const storyOption=STORY_ENABLED?'<div><span class="eyebrow">STORY / キャンペーン</span>'+button('ストーリー','storyintro','','primary')+'</div>':'';
   const runOptions=button('ランを始める','start','','primary')+(saved?button(P.runMode(saved).label+'ランの続き','load','','quiet'):'');
   const entry=STORY_ENABLED?'<div class="hero-modes">'+storyOption+'<div><span class="eyebrow">ROGUELIKE / 5分・15分</span>'+runOptions+'</div></div>':'<div class="actions">'+runOptions+'</div>';
-  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">5分か15分。自分だけの戦い方を組み、森の鐘に挑もう。</p>'+entry+'<div class="actions">'+button('恒久強化','legacy')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button('設定','settings','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 30</div></div>');
+  show('<div class="panel hero"><img class="heroart" src="forest-seal.svg" alt=""><div class="smallcap">MOSSBELL</div><h1>宵鐘の森</h1><p class="lede">5分か15分。自分だけの戦い方を組み、森の鐘に挑もう。</p>'+entry+'<div class="actions">'+button('恒久強化','legacy')+button('殿堂','hall')+button('図鑑','codex')+button('遊び方','help','','quiet')+button('設定','settings','','quiet')+'</div><div class="version">PC / スマホ横持ち · 試遊版 31</div></div>');
  }else if(screen==='settings'){
   show(settingsPanel());
  }else if(screen==='legacy'){
@@ -360,7 +361,7 @@ function drawMenu(focus=false){
   if(tab==='relics'){b+='<div class="rows">'+(p.relics.map(k=>'<div class="listrow"><span class="relic-badge">'+C.RELICS[k][2]+'</span><div class="info"><b>'+C.RELICS[k][0]+'</b><small>'+C.relicDescription(k,!g.story)+'</small></div></div>').join('')||(g.story?'<p class="journal">青く光る強敵の魔力結晶を金床で遺物にできる。</p>':'<p class="journal">遺物はエリートのレア宝箱に入っていることがある。</p>'))+'</div>';}
   if(tab==='skills'&&!g.story){
    const a=ancestry(p.race),form=C.FORMS[p.form];
-   b+='<div class="skill-perks"><p class="perk-chip"><b>固有：</b>'+safe(a.active)+' · '+safe(C.ancestryAutoDescription(p.race))+'<br>'+safe(C.ancestryPassiveDescription(p.race))+'</p>'+(form?'<p class="perk-chip"><b>武器の型：</b>'+form[0]+' · '+form[2]+'</p>':'')+'</div><div class="auto-summary">スキル '+C.learnedArts(g).length+'/'+C.ART_LIMIT+' · 習得した技はすべて有効</div><div class="auto-journal">'+C.learnedArts(g).map(k=>{const q=C.SKILLS[k];return '<div class="auto-tile"><b>'+safe(q[5]??(q[1]?'◇':'✦'))+' '+safe(q[0])+'</b><small>'+(q[1]?'常時':C.skillCooldown(k)+'秒 · 自動')+'</small><p>'+safe(C.skillDescription(k))+'</p></div>';}).join('')+'</div>';
+   b+='<div class="skill-perks"><p class="perk-chip"><b>固有：</b>'+safe(a.active)+' · '+safe(C.ancestryAutoDescription(p.race))+'<br>'+safe(C.ancestryPassiveDescription(p.race))+'</p>'+(form?'<p class="perk-chip"><b>武器の型：</b>'+form[0]+' · '+form[2]+'</p>':'')+'</div><div class="auto-summary">スキル '+C.learnedArts(g).length+'/'+C.ART_LIMIT+' · 習得した技はすべて有効</div><div class="auto-journal">'+C.learnedArts(g).map(k=>{const q=C.SKILLS[k];return '<div class="auto-tile"><b>'+safe(q[5]??(q[1]?'◇':'✦'))+' '+safe(q[0])+'</b><small>'+(q[1]?'常時':C.skillCooldown(k,true,p)+'秒 · 自動')+'</small><p>'+safe(C.skillDescription(k))+'</p></div>';}).join('')+'</div>';
   }
   if(tab==='skills'&&g.story){const an=ancestry(p.race);b+='<div class="skill-perks"><p class="perk-chip">種族：'+an.passive+'<br>固有スキル：'+an.active+'（'+an.cooldown+'秒） ・ '+an.description+'</p>'+(p.job?'<p class="perk-chip">職の固有効果：'+C.PERKS[p.job]+'</p>':'')+'</div><div class="rows skill-slots">'+p.slots.map((k,i)=>'<div class="listrow"><div class="info"><b>'+['Q  アクティブ','E  アクティブ','パッシブ'][i]+'</b><small>'+(k?C.SKILLS[k][3]:'まだ装備していない')+'</small></div><select data-slot="'+i+'" aria-label="'+['Q','E','パッシブ'][i]+'のスキル"><option value="">―</option>'+p.known.filter(s=>C.SKILLS[s][1]===+(i===2)).map(s=>'<option value="'+s+'"'+(s===k?' selected':'')+'>'+C.SKILLS[s][0]+'</option>').join('')+'</select></div>').join('')+'</div>';}
   show(panel('PAUSED','旅人の手帳','LV '+p.lv+' ・ '+C.RACES[p.race][0]+' ・ '+(C.JOBS[p.job]?.[0]||'無職')+' ・ 銀貨 '+p.gold,b+'</div>',button('旅に戻る','resume','','primary')+button('遊び方','help','','quiet')+(g.story?button('マップ','storymap','','quiet')+button('セーブしてタイトル','storysavequit','','quiet'):button('旅を中断','quit','','quiet'))+button('設定','settings','','quiet'),'kit-panel'));
@@ -374,7 +375,7 @@ function drawMenu(focus=false){
    if(isJob){const j=C.JOBS[k];return card(j[0],C.JOB_WEAPON[k]===cat?'装備中の武器と相性◎':CAT[C.JOB_WEAPON[k]],['◈','◐','✷','✚'][j[1]],C.perkDescription(k,!g.story),'基本技：'+C.SKILLS[j[3][0]][0],'choose',k);}
    if(k==='vigor')return card('銀貨を受け取る','REWARD','✺','銀貨13枚。','','choose',k);
    if(isRelic){const v=C.RELICS[k];return card(v[0],'遺物',v[2],C.relicDescription(k,!g.story),'ラン中に常時発動','choose',k);}
-   const q=C.SKILLS[k];return card(q[0],q[1]?'常時':q[6]??'自動',q[5]??(q[1]?'◇':'✦'),C.skillDescription(k,!g.story),q[1]?'パッシブ':'再使用 '+C.skillCooldown(k,!g.story)+'秒','choose',k);
+   const q=C.SKILLS[k];return card(q[0],q[1]?'常時':q[6]??'自動',q[5]??(q[1]?'◇':'✦'),C.skillDescription(k,!g.story),q[1]?'パッシブ':'再使用 '+C.skillCooldown(k,!g.story,g.p)+'秒','choose',k);
   }).join('')+'</div>';
   const again=isJob?'<span class="tag">所持銀貨 '+g.p.gold+'</span><button class="btn quiet" data-act="reroll" '+(g.p.gold<amount||(menu.rerolls||0)>=2||!C.canRerollJob(g)?'disabled':'')+'>候補を引き直す　銀貨 '+amount+'</button>':'';
   show(panel(isForm?'WEAPON FORM':isJob?'FIRST BELL / CLASS':isRelic?'RELIC':'A NEW ART',isForm?'武器の型を選ぶ':isJob?'何者になる？':isRelic?'森の遺物を選ぶ':'新しい技を覚える',isForm?'通常攻撃の使い方が変わる。このランの型をひとつ選ぶ。':isJob?'装備中の武器に合う職が必ず候補に入る。基本技と、職固有の効果を獲得。':isRelic?'ひとつ携える。遺物は装備枠を使わず、戦い方を変える。':'候補からひとつ覚える。覚えた技はセットせずにすぐ有効になる。',opts,again));
@@ -498,9 +499,9 @@ function act(k,v){let p=g?.p;
  if(k==='setmode'&&screen==='difficulty'&&Object.hasOwn(P.MODE,v)){selectedMode=v;drawMenu();if(!usedTouch)ov.querySelector('[data-act="setmode"][aria-pressed="true"]')?.focus({preventScroll:true});}
  if(k==='chooseorigin'&&['difficulty','starter'].includes(screen)){runSetup=P.setup(readProfile(),loopLevel,selectedMode);if(!P.allowed({loop:runSetup},'race',previewRace))previewRace='human';change('race');}
  if(k==='legacy'){g=null;upTab='base';change('legacy');}
- if(k==='uptab'&&screen==='legacy'&&['base','relic','skill','path'].includes(v)){upTab=v;drawMenu();}
+ if(k==='uptab'&&screen==='legacy'&&['base','relic','skill','skillTraining','path'].includes(v)){upTab=v;drawMenu();}
  if(k==='upgrade'&&screen==='legacy'){
-  const state=readProfile(),table=upTab==='base'?P.TRAINING:upTab==='relic'?C.RELICS:upTab==='skill'?C.SKILLS:{};
+  const state=readProfile(),table=upTab==='base'?P.TRAINING:upTab==='skillTraining'?P.SKILL_TRAINING:upTab==='relic'?C.RELICS:upTab==='skill'?C.SKILLS:{};
   const next=P.buyUpgrade(state,upTab,v,Object.hasOwn(table,v)&&(upTab!=='skill'||state.clears>=P.opensAt('skill',v)));
   if(next&&saveProfile(next)){sound('soft');drawMenu();}else if(next){el('announcement').textContent='強化を保存できませんでした。';}
  }

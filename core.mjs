@@ -1,4 +1,4 @@
-import * as P from './progression.mjs?v=30';
+import * as P from './progression.mjs?v=31';
 import {AUTO_ARTS,AUTO_RANGE,FORMS} from './auto-arts.mjs?v=30';
 export {AUTO_ARTS,FORMS};
 export const autoRun=g=>!!(g?.loop||g?.autoRun)&&!g.story&&!g.storyHooks;
@@ -137,7 +137,8 @@ export const SKILLS={
  cadence:['交互の拍子',1,0,'自動スキルが発動すると、ほかの自動枠の残り時間を1秒縮める。'],
  ...AUTO_ARTS
 };
-export const skillCooldown=(k,auto=true)=>Math.round((SKILLS[k]?.[2]||0)*(auto?1.27:1)*10)/10;
+const cooldownSeconds=(k,p)=>SKILLS[k][2]*P.autoCooldown(p);
+export const skillCooldown=(k,auto=true,p)=>Math.round((SKILLS[k]?(auto?cooldownSeconds(k,p):SKILLS[k][2]):0)*10)/10;
 export const skillDescription=(k,auto=true)=>auto?({charge:'影の戦士が前に踏み込み、敵を打ち払う。自分は移動しない。',dashcut:'影の刃が前方を横切り、周囲の敵を斬る。自分は移動しない。',backshot:'近くの敵を狙って貫通する雷矢を放ち、小さく押し返す。自分は移動しない。',shield:'HPが60%を切り、敵が近いと短い盾を張って被ダメージを抑える。',light:'敵が近い時、まばゆい光で敵弾を消し、周囲の敵へ聖属性の一撃。',tidewave:'敵が近い時、周囲を波で押し流す。',mercy:'レベルアップ時、少しの間だけ移動速度が上がる。',prism:'近くに敵弾が来ると、最大5つ消して氷弾に変える。',salt:'近くの敵最大3体の足元に、遅れて弾ける水の印を置く。'}[k]??SKILLS[k]?.[3]):SKILLS[k]?.[3];
 const COMMON_SKILLS=['surge','pulse','frost','ward','still','prism','drawroot','backshot','sunward','salt','emberline','redoubt','cadence'];
 export const BELL_TIMES=P.MODE.standard.bells;
@@ -499,7 +500,7 @@ export function buy(g,i,id){
  p.gold-=w.c;m.sold[id]=true;
  p.bag.push({k:w.k,t:w.t,rarity:1,unseen:true,affix:pick(g,keys(AFFIX))});return true;
 }
-export const HEAL_DROP_RATE=.03;
+export const HEAL_DROP_RATE=.01;
 // The contact latch is run-local and is rearmed only after walking away.
 export function touchWorld(g){
  if(!autoRun(g)||g.state!=='play'||g.pending.length)return null;
@@ -539,6 +540,7 @@ export function retry(g){if(!g.saved)return null;const n=Object.assign(newRun(g.
  if(autoRun(n)){
   n.p.artsKnown??=[...new Set([...n.p.slots,...n.p.known])].filter(k=>SKILLS[k]).slice(0,ART_LIMIT);
   n.p.artCds??=Object.fromEntries(n.p.slots.map((k,i)=>[k,n.p.skillCd[i]||0]).filter(([k])=>k&&SKILLS[k]&&!SKILLS[k][1]));
+  for(const k of Object.keys(n.p.artCds))if(SKILLS[k])n.p.artCds[k]=clamp(n.p.artCds[k]||0,0,cooldownSeconds(k,n.p));
  }
  n.saved={...copy(g.saved),merchants:copy(n.merchants)};n.p.iv=1.4;return n;}
 function fx(g,k,x,y,r,c,life=.35,extras={}){g.fx.push({k,x,y,r,c,life,max:life,...extras});}
@@ -1104,9 +1106,9 @@ function forgeForm(g,p,a,d){
 export function skill(g,i,a,projectileAim=a,target=null){
  const p=g.p,auto=target!==null,k=auto?i:p.slots[i];
  if(!k||!SKILLS[k]||SKILLS[k][1]||g.state!=='play')return false;
- if(auto){if((p.artCds[k]||0)>0)return false;p.artCds[k]=SKILLS[k][2]*1.27;}
+ if(auto){if((p.artCds[k]||0)>0)return false;p.artCds[k]=cooldownSeconds(k,p);}
  else{if(![0,1].includes(i)||p.skillCd[i]>0)return false;p.skillCd[i]=SKILLS[k][2];}
- const d=dmg(p)*P.skillPower(p,k)*(auto?.59*Math.sqrt(.55/clamp(attackInterval(p),.29,1.10)):1),rr=P.skillRange(p,k),rk=P.skillRank(p,k),element=weaponElement(weapon(p));
+ const d=dmg(p)*P.skillPower(p,k)*(auto?.59*P.autoPower(p)*Math.sqrt(.55/clamp(attackInterval(p),.29,1.10)):1),rr=P.skillRange(p,k),rk=P.skillRank(p,k),element=weaponElement(weapon(p));
  if(p.job==='lore'&&!auto)p.cd=0;
  g.skillSound=['light','shield','tidewave','sunward','mirrorBell','bastion'].includes(k)?'ward':['cleave','charge','dashcut','guillotine','sawHalo','afterGuard'].includes(k)?'blade':'spell';
  if(hasPassive(p,'cadence')){
@@ -1175,6 +1177,13 @@ function expandedSkill(g,k,a,d,projectileAim){
  }else return false;
  return true;
 }
+// The second half of a short run ramps on its own timeline, not the 15-minute clock.
+export function enemyPressure(g,kind='normal'){
+ const end=bellTimes(g).at(-1),progress=clamp(g.t/end,0,1),late=progress**1.28;
+ const assist=g.loop?.plus??0,ease=assist<0?1+.23*assist:1;
+ const [base,scaling,hit,hitScaling]=kind==='boss'?[.18,.38,.09,.26]:kind==='elite'?[.21,.44,.11,.23]:[.12,.39,.06,.23];
+ return {hp:1+ease*(base+scaling*late),power:1+ease*(hit+hitScaling*late)};
+}
 export function spawn(g,boss=null,forced=null,point=null,group=0){const p=g.p,a=rng(g)*TAU,d=boss?218:365+rng(g)*125;let x=clamp(p.x+Math.cos(a)*d,25,WORLD.w-25),y=clamp(p.y+Math.sin(a)*d,25,WORLD.h-25);if(dist(p,{x,y})<220){x=clamp(p.x-Math.cos(a)*d,25,WORLD.w-25);y=clamp(p.y-Math.sin(a)*d,25,WORLD.h-25);}
  if(point){x=clamp(point.x,25,WORLD.w-25);y=clamp(point.y,25,WORLD.h-25);}
  const r=rng(g),base=r<.10&&g.t>170?'guard':r<.23&&g.t>100?'ram':r<.36&&g.t>62?'spitter':r<.49&&g.t>33?'brute':r<.68?'wisp':'mite';
@@ -1186,7 +1195,8 @@ export function spawn(g,boss=null,forced=null,point=null,group=0){const p=g.p,a=
  const [hp,rad,v,dmg]=boss?[0,boss[4],117,31]:elite?[elite.hp,elite.r,elite.v,elite.d]:MOBS[k].slice(1,5);
  const {name,element,weak,resist}=ENEMY_GUIDE[k];
  const shortBoss=boss&&g.loop?.mode==='short', h=boss?Math.round(boss[2]*(1.47+g.phase*.09)*(shortBoss?(g.phase===0?.54:.72):autoRun(g)&&g.phase>0?(g.phase===2?1.17:1.09):1)):Math.round(hp*(1+g.t/(elite?595:490))),e={id:++g.seq,x,y,r:rad,k,boss:!!boss,hp:h,max:h,v:v*(1+g.t/7650),d:Math.round(dmg*(!boss&&g.t<105?.91:1+(!boss?g.phase*.08:0)))+Math.floor(g.t/82)+(boss?8+g.phase*6:0),a:0,age:0,phase:g.phase,cd:.8+rng(g),flash:0,slow:0,seed:rng(g),name,hue:boss?.[5],elite:!!elite,element,weak,resist,group};if(beast)Object.assign(e,{k:beast.base,campaignKind:beast.id,plusMob:true,name:beast.name,element:beast.element,weak:beast.weak,resist:beast.resist,hue:beast.hue,r:beast.r,hp:Math.round(visitor[2]*(1+g.t/610)),v:beast.v,d:e.d+2});
- e.hp=e.max=Math.round(e.hp*difficulty.hp);e.d=Math.round(e.d*difficulty.power*(shortBoss?.89:1));g.entities.push(e);return e;}
+ const pressure=autoRun(g)?enemyPressure(g,boss?'boss':elite?'elite':'normal'):{hp:1,power:1};
+ e.hp=e.max=Math.round(e.hp*difficulty.hp*pressure.hp);e.d=Math.round(e.d*difficulty.power*pressure.power*(shortBoss?.89:1));g.entities.push(e);return e;}
 // First minutes stay readable; groups and faster reinforcement build through the three bells.
 export function waveProfile(t){
  const surge=t>=115&&t%120>=84&&t%120<108;

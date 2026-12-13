@@ -25,21 +25,25 @@ const times=Object.fromEntries(['race','weapon','job','skill'].map(type=>[type,O
 export const opensAt=(type,id)=>times[type]?.[id]??Infinity;
 export const allowed=(run,type,id)=>!run?.loop||opensAt(type,id)<=run.loop.clears;
 export const TRAINING={STR:['筋力','初期STR +1'],AGI:['敏捷','初期AGI +1'],INT:['知力','初期INT +1'],VIT:['体力','初期VIT +1'],hp:['最大HP','最大HP +8'],def:['防御','防御 +1'],haste:['攻撃速度','通常攻撃速度 +4%']};
+export const SKILL_TRAINING={power:['自動スキル火力','すべての自動スキルのダメージ +6%'],cooldown:['自動スキルの再使用短縮','すべての自動スキルのクールダウン −4%']};
+export const AUTO_COOLDOWN=.65;
+export const autoPower=p=>1+.06*(p?.legacy?.skillTraining?.power??0);
+export const autoCooldown=p=>AUTO_COOLDOWN*(1-.04*(p?.legacy?.skillTraining?.cooldown??0));
 const range=v=>Number.isInteger(v)?Math.max(0,Math.min(MAX_PLUS,v)):0;
 const difficulty=v=>Number.isInteger(v)?Math.max(MIN_PLUS,Math.min(MAX_PLUS,v)):0;
-export const maxima=type=>type==='base'?5:3;
-export const upgradePrice=(type,level)=>({base:45,skill:35,relic:35}[type]||45)*(level+1);
+export const maxima=type=>type==='base'||type==='skillTraining'?5:3;
+export const upgradePrice=(type,level)=>({base:45,skill:35,relic:35,skillTraining:60}[type]||45)*(level+1);
 const int=v=>Number.isSafeInteger(v)&&v>=0?v:0;
 const rankMap=(raw,max)=>Object.fromEntries(Object.entries(raw||{}).filter(([k,v])=>/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(k)&&int(v)>0).map(([k,v])=>[k,Math.min(max,v)]));
 export function profile(raw,oldClears=0){
  return {version:1,clears:Math.min(999999,int(raw?.clears??oldClears)),plus:range(raw?.plus),silver:Math.min(9999999,int(raw?.silver)),
-  base:rankMap(raw?.base,5),skill:rankMap(raw?.skill,3),relic:rankMap(raw?.relic,3),
+  base:rankMap(raw?.base,5),skillTraining:rankMap(raw?.skillTraining,5),skill:rankMap(raw?.skill,3),relic:rankMap(raw?.relic,3),
   losses:Object.fromEntries(Object.entries(raw?.losses??{}).filter(([id,n])=>/^run:\d+$/.test(id)&&int(n)>0).slice(-256)),
   claimed:Array.isArray(raw?.claimed)?raw.claimed.filter(x=>typeof x==='string').slice(-256):[]};
 }
 export function quote(state,type,id){
- if(!['base','skill','relic'].includes(type))return null;
- const level=Object.hasOwn(state[type],id)?state[type][id]:0;
+ if(!['base','skill','relic','skillTraining'].includes(type)||type==='skillTraining'&&!Object.hasOwn(SKILL_TRAINING,id))return null;
+ const collection=state[type]??{};const level=Object.hasOwn(collection,id)?collection[id]:0;
  return {level,cap:maxima(type),cost:upgradePrice(type,level)};
 }
 export function buyUpgrade(state,type,id,valid){
@@ -48,10 +52,10 @@ export function buyUpgrade(state,type,id,valid){
  return {...state,silver:state.silver-q.cost,[type]:{...state[type],[id]:q.level+1}};
 }
 export const modifiers=plus=>{const n=difficulty(plus);return n<0
- ?{hp:1+.15*n,power:1+.16*n,xp:1-.10*n}:{hp:1+.115*n,power:1+.05*n,xp:1-.037*n};};
+ ?{hp:1+.15*n,power:1+.16*n,xp:1-.10*n}:{hp:1+.13*n+.005*n*n,power:1+.055*n+.0018*n*n,xp:1-.037*n};};
 export function setup(state,plus,mode){
  plus=Math.min(state.plus,difficulty(plus));
- return {plus,mode:modeId(mode),clears:Math.min(MAX_PLUS,state.clears),base:{...state.base},skill:{...state.skill},relic:{...state.relic}};
+ return {plus,mode:modeId(mode),clears:Math.min(MAX_PLUS,state.clears),base:{...state.base},skillTraining:{...state.skillTraining},skill:{...state.skill},relic:{...state.relic}};
 }
 const carry=(amount,plus)=>Math.min(9999999,Math.floor(int(Math.floor(amount))*(100+15*difficulty(plus))/100));
 export function claimLoss(state,id,leftover,plus=0){
@@ -79,5 +83,5 @@ export const relicSummary=k=>({
  reach:'射程ボーナス +3ポイント',tempo:'通常攻撃間隔をさらに短縮',tithe:'経験値ボーナス +5ポイント',anchor:'瀕死時の被ダメージ軽減 +3ポイント',salve:'バリア +3',dewflask:'バリアの吸収量 +4',swiftroot:'瀕死時の移動速度 +3ポイント',thimble:'押し返し距離 +5',silkmote:'減速持続時間を延長',kincoin:'固有スキルの再使用待ち −1秒'
 }[k]||'遺物ダメージ +14%');
 export const skillSummary=k=>({
- shield:'盾の持続 +0.4秒',iron:'被ダメージ軽減 +3ポイント',finesse:'移動速度 +2ポイント、回避の再使用を短縮',spark:'魔法武器のダメージボーナス +3ポイント',mercy:'レベルアップ時の加速が +0.4秒',wander:'最大HP +4',ward:'固有スキルの再使用をさらに短縮',still:'静止時の再使用速度 +5ポイント',redoubt:'瀕死時の被ダメージ軽減 +3ポイント',cadence:'もう片方の再使用待ちをさらに0.2秒短縮'
+ shield:'盾の持続 +0.4秒',iron:'被ダメージ軽減 +3ポイント',finesse:'移動速度 +2ポイント、回避の再使用を短縮',spark:'魔法武器のダメージボーナス +3ポイント',mercy:'レベルアップ時の加速が +0.4秒',wander:'最大HP +4',ward:'固有スキルの再使用をさらに短縮',still:'静止時の再使用速度 +5ポイント',redoubt:'瀕死時の被ダメージ軽減 +3ポイント',cadence:'ほかの自動スキルの再使用待ちをさらに0.2秒短縮'
 }[k]||'技の攻撃力など +10%・範囲や射程 +4.5%');
